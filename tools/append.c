@@ -20,10 +20,12 @@ Versions :
 0.1    03/09/89     Premiere realisation
 0.3    17/10/89     Correction bug i accent circonflexe
 0.4    31/12/89     Ajout du u trema
+0.5    27/12/26     Verification du lot avant de modifier la base
 
 */
 
 #include <STDIO.H>
+#include <STDLIB.H>
 #include <TYPES.H>
 #include <STRING.H>
 #include <MEMORY.H>
@@ -31,6 +33,10 @@ Versions :
 #include <ERRNO.H>
 
 #define LBUFF 256
+
+/* Taille maximale de l'index : dans la base, la position du premier texte
+   (index + 218 octets d'en-tete) tient sur 16 bits */
+#define LINDMAX (65535L - 218)
 
 char index[16], data[16];
 FILE *flot, *findex, *fdata;
@@ -44,6 +50,9 @@ struct {
    long adrQuest;
    } indrec;
 Word t = 2;
+Word ligne;
+Word nquest = 0;
+Boolean verif;                 /* TRUE : controle seul, rien n'est ecrit */
 union {
     Word utw;
     char utc[2];
@@ -57,12 +66,21 @@ char *msg[] =
        "Erreur syst}me",
        "Base non cr{{e",
        "Pas un lot de questions GENUS",
-       "Caract}re non accentuable"
+       "Caract}re non accentuable",
+       "Caract}re non support{",
+       "Identification de question incorrecte (#carte,th}me,niveau)",
+       "Question ou r{ponse manquante",
+       "Ligne trop longue",
+       "Trop de questions pour une seule base"
    };
 
 void append(/* char *base, char *lot */);
 void openfiles(/* char *base, char *lot */);
 Boolean nouvbase(/* char *base */);
+void lotEntete();
+Boolean litLigne();
+void litTexte();
+void errlot(/* Word n */);
 void appendQuest();
 void analyseIdent();
 void code(/* char *orgbuff */);
@@ -78,8 +96,9 @@ char **argv;
 {
    if (argc != 3) erreur(0);
    printf("CONCATENATION DE LOTS DE QUESTIONS TRIVIAL PURSUIT\n");
-   printf("Version 0.4    31/12/89\n\n");
+   printf("Version 0.5    27/12/26\n\n");
    append(*(argv+1), *(argv+2));
+   return 0;
 }
 
 void append(base, lot)
@@ -87,7 +106,10 @@ char *base, *lot;
 {
    openfiles(base, lot);
    printf("Ajout du lot %s @ la base %s\n\n", lot, base);
-   while (!feof(flot)) appendQuest();
+   verif = FALSE;
+   rewind(flot);
+   lotEntete();
+   while (litLigne()) appendQuest();
    fclose(flot);
    fclose(fdata);
    rewind(findex);
@@ -108,9 +130,11 @@ char *base, *lot;
            erreur(2);
        else
            errsys();
-   if (!fgets(buffer, LBUFF, flot)) errsys();
-   strupr(buffer);
-   if (strcmp(buffer, "GENUS\n")) erreur(5);
+   /* tout le lot est verifie avant de toucher a la base */
+   verif = TRUE;
+   lotEntete();
+   while (litLigne()) appendQuest();
+   if (nquest * (long)sizeof(indrec) > LINDMAX) erreur(11);
    if (!(findex = fopen(index,"rb+")))
        if (errno == ENOENT)
            if (nouvbase(base)) {
@@ -122,9 +146,11 @@ char *base, *lot;
                erreur(4);
        else
            errsys();
-   else
-       fread((char *)&lindex, sizeof(lindex), 1, findex);
-       fseek(findex, 0L, 2);
+   else {
+       if (!fread((char *)&lindex, sizeof(lindex), 1, findex)) errsys();
+       if (lindex + nquest * (long)sizeof(indrec) > LINDMAX) erreur(11);
+   }
+   fseek(findex, 0L, 2);
    if (!(fdata = fopen(data,"ab"))) errsys();
    fseek(fdata, 0L, 2);
 }
@@ -136,34 +162,65 @@ char *base;
    return (tolower(getchar()) == 'o');
 }
 
+/* Lit la premiere ligne du lot */
+void lotEntete()
+{
+   ligne = 0;
+   if (!litLigne()) erreur(5);
+   strupr(buffer);
+   if (strcmp(buffer, "GENUS\n")) erreur(5);
+}
+
+/* Lit la prochaine ligne non vide. Retourne FALSE en fin de lot */
+Boolean litLigne()
+{
+   do {
+       if (!fgets(buffer, LBUFF, flot)) {
+           if (ferror(flot)) errsys();
+           return FALSE;
+       }
+       ligne++;
+       if (!strchr(buffer, '\n') && strlen(buffer) == LBUFF - 1) errlot(10);
+   } while (*buffer == '\n');
+   return TRUE;
+}
+
+/* Lit et code la question ou la reponse */
+void litTexte()
+{
+   if (!litLigne() || *buffer == '#') errlot(9);
+   code(buffer);
+}
+
+/* Ajoute la question dont l'identification est dans buffer */
 void appendQuest()
 {
    Word l;
 
-   if (!fgets(buffer, LBUFF, flot) && !feof(flot)) errsys();
-   if (!feof(flot)) {
-       analyseIdent();
-       if (!fwrite((char *)&indrec, sizeof(indrec), 1, findex)) errsys();
-       lindex += sizeof(indrec);
-       if (!fgets(buffer, LBUFF, flot)) errsys();
-       destbuff = dbuffer;
-       code(buffer);
-       if (!fgets(buffer, LBUFF, flot)) errsys();
-       code(buffer);
-       while (t != 2) addc('\0');
-       l = destbuff-dbuffer;
-       if (!fwrite((char *)&l, sizeof(l), 1, fdata)) errsys();
-       if (!fwrite(dbuffer, sizeof(*dbuffer), l, fdata)) errsys();
+   analyseIdent();
+   destbuff = dbuffer;
+   litTexte();
+   litTexte();
+   if (verif) {
+       nquest++;
+       return;
    }
+   while (t != 2) addc('\0');
+   l = destbuff-dbuffer;
+   if (!fwrite((char *)&indrec, sizeof(indrec), 1, findex)) errsys();
+   lindex += sizeof(indrec);
+   if (!fwrite((char *)&l, sizeof(l), 1, fdata)) errsys();
+   if (fwrite(dbuffer, 1, l, fdata) != l) errsys();
 }
 
 void analyseIdent()
 {
    Word question, diff;
 
-   sscanf(buffer, "#%u,%u,%u", &indrec.carte, &question, &diff);
+   if (sscanf(buffer, "#%u,%u,%u", &indrec.carte, &question, &diff) != 3
+       || question < 1 || question > 6 || diff < 1 || diff > 3) errlot(8);
    indrec.typeQuest = (char)diff << 3 | (char)question;
-   indrec.adrQuest = ftell(fdata);
+   if (!verif) indrec.adrQuest = ftell(fdata);
 }
 
 void code(orgbuff)
@@ -171,7 +228,7 @@ char *orgbuff;
 {
    char accent;
 
-   while (*orgbuff != '\n') {
+   while (*orgbuff && *orgbuff != '\n') {
        if (islower(*orgbuff) || *orgbuff == ' ' || *orgbuff == '@'
            || *orgbuff == '{' || *orgbuff == '}')
            if (islower(*orgbuff))
@@ -218,7 +275,7 @@ char *orgbuff;
                                   break;
                    }
            }
-           else
+           else {
                addc('\000');
                if (isdigit(*orgbuff))
                    addc(*orgbuff - 32);
@@ -245,7 +302,9 @@ char *orgbuff;
                        case '=' : addc('\035'); break;
                        case '[' : addc('\036'); break;
                        case '?' : addc('\037'); break;
+                       default : errcar(7, *orgbuff);
                    }
+           }
        }
        orgbuff++;
    }
@@ -256,6 +315,7 @@ char *orgbuff;
 void addc(c)
 char c;
 {
+   if (verif) return;
    ut.utw |= c << (5 * t + 1);
    if (t)
        t--;
@@ -283,16 +343,24 @@ void errsys()
    exit(1);
 }
 
+/* Erreur dans le lot : la base n'a pas ete modifiee */
+void errlot(n)
+Word n;
+{
+   printf("Ligne %u : %s\n", ligne, *(msg+n));
+   exit(n);
+}
+
 void errcar(n, c)
 int n;
 char c;
 {
-   printf("%s : %c\n", *(msg+n), c);
+   printf("Ligne %u : %s : %c\n", ligne, *(msg+n), c);
    exit(n);
 }
 
 void strupr(s)
 register char *s;
 {
-   while(*s++ = toupper(*s));
+   for (; *s; s++) *s = toupper(*s);
 }

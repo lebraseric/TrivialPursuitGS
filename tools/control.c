@@ -13,12 +13,14 @@ lot : nom du lot de questions a controler
 Versions :
    0.1 : Premiere realisation (18/09/89)
    0.2 : Statistiques par type de question (23/09/89)
+   0.3 : Correction boucle sans fin et debordements sur lot incorrect (27/12/26)
 
 Auteur : Eric Le Bras
 
 */
 
 #include <STDIO.H>
+#include <STDLIB.H>
 #include <TYPES.H>
 #include <CTYPE.H>
 #include <STRING.H>
@@ -40,18 +42,21 @@ char *msg[] =
                 "erreur niveau de difficult{",
                 "rupture de s{quence",
                 "erreur num{ro de carte",
-                "manque question et/ou r{ponse"
+                "manque question et/ou r{ponse",
+                "ligne trop longue"
         };
 word ligne;
 word carte, question, diff;
 word total = 0;
-word sdiff[6][3] = { {0,0,0}, {0,0,0}, {0,0,0} };
+word sdiff[6][3];
 word ancCarte = 0;
 boolean anom = FALSE;
+boolean fin = FALSE;            /* plus de ligne a lire */
 
 boolean control();
 void controlCarte();
 void controlQuestion();
+void sauteTexte();
 void testeQuestion();
 void analyseIdent();
 void warn();
@@ -60,6 +65,8 @@ void questionEnTrop();
 void litLigne();
 void prLigne();
 void prStat();
+word pourcent();
+void strupr();
 void erreur();
 void errnum();
 
@@ -84,10 +91,10 @@ char *lot;
         strupr(buffer);
         if (strcmp(buffer, "GENUS\n")) erreur(4);
         printf("CONTROLE DE LOTS DE QUESTIONS TRIVIAL PURSUIT\n");
-        printf("Version 0.2    23/09/89\n\n");
+        printf("Version 0.3    27/12/26\n\n");
         printf("Controle du lot %s\n\n", lot);
         litLigne(buffer, LBUFF, flot);
-        while (!feof(flot)) controlCarte();
+        while (!fin) controlCarte();
         fclose(flot);
         prStat();
         return anom;
@@ -97,54 +104,59 @@ void controlCarte()
 {
         word i;
 
-        if (*buffer != '#') {
-                warn(5);
-                do
-                        litLigne(buffer, LBUFF, flot);
-                while (*buffer != '#' && !feof(flot));
+        if (*buffer != '#')
+                sauteTexte();
+        else if (carte < 1) {
+                warn(9);
+                testeQuestion();
         }
         else {
-                if (carte>=1) {
-                        if (ancCarte && carte != ancCarte+1) warn(8);
-                        ancCarte = carte;
-                        for (i=1; i<=6; controlQuestion(i++));
-                }
-                else
-                        warn(9);
+                if (ancCarte && carte != ancCarte+1) warn(8);
+                ancCarte = carte;
+                for (i=1; i<=6; controlQuestion(i++));
         }
 }
 
+/* Controle la question i de la carte ancCarte */
 void controlQuestion(i)
 word i;
 {
-        if (*buffer != '#') {
-                warn(5);
-                do
-                        litLigne(buffer, LBUFF, flot);
-                while (*buffer != '#' && !feof(flot));
+        if (*buffer != '#' && !fin) sauteTexte();
+        /* chaque question en erreur est lue, pour toujours avancer dans le lot */
+        while (!fin && carte == ancCarte && (question < i || question > 6)) {
+                if (question < 1 || question > 6)
+                        warn(6);
+                else
+                        questionEnTrop(question);
+                testeQuestion();
+                if (*buffer != '#' && !fin) sauteTexte();
         }
-        if (carte != ancCarte)
+        if (fin || carte != ancCarte || question > i)
                 manqueQuestion(i);
         else {
-                if (question < 1 || question > 6) warn(6);
                 if (diff < 1 || diff > 3) warn(7);
-                if (question != i)
-                        if (question > i)
-                                manqueQuestion(i);
-                        else
-                                questionEnTrop(i);
-                if (question <= i) testeQuestion();
+                testeQuestion();
         }
 }
 
+/* Passe les lignes jusqu'a la prochaine identification de question */
+void sauteTexte()
+{
+        warn(5);
+        do
+                litLigne(buffer, LBUFF, flot);
+        while (*buffer != '#' && !fin);
+}
+
+/* Lit la question et la reponse, puis la ligne suivante */
 void testeQuestion()
 {
         litLigne(buffer, LBUFF, flot);
-        if (*buffer == '#')
+        if (*buffer == '#' || fin)
                 warn(10);
         else {
                 litLigne(buffer, LBUFF, flot);
-                if (*buffer == '#')
+                if (*buffer == '#' || fin)
                         warn(10);
                 else
                         litLigne(buffer, LBUFF, flot);
@@ -153,9 +165,11 @@ void testeQuestion()
 
 void analyseIdent()
 {
+        carte = question = diff = 0;
         sscanf(buffer, "#%u,%u,%u", &carte, &question, &diff);
         total++;
-        sdiff[question-1][diff-1]++;
+        if (question >= 1 && question <= 6 && diff >= 1 && diff <= 3)
+                sdiff[question-1][diff-1]++;
 }
 
 void warn(n)
@@ -179,13 +193,25 @@ word n;
         printf("   -> la question %u est en trop\n", n);
 }
 
+/* Lit une ligne. En fin de fichier, fin est vrai et la ligne est vide */
 void litLigne(buffer, l, stream)
 char *buffer;
 int l;
 FILE *stream;
 {
-        if (!fgets(buffer, l, stream) && !feof(flot)) errnum(errno);
+        int c;
+
+        if (!fgets(buffer, l, stream)) {
+                if (ferror(stream)) errnum(errno);
+                fin = TRUE;
+                *buffer = '\0';
+                return;
+        }
         ligne++;
+        if (!strchr(buffer, '\n') && strlen(buffer) == l-1) {
+                warn(11);
+                while ((c = getc(stream)) != '\n' && c != EOF);
+        }
         if (*buffer == '#') analyseIdent();
 }
 
@@ -194,37 +220,44 @@ char *buffer;
 {
         char *p;
 
-        p = buffer;
-        while (*p++ = *p == '\n' ? 0 : *p);
+        if (p = strchr(buffer, '\n')) *p = '\0';
         printf("%s %d : %.65s\n", msg[2], ligne, buffer);
         anom = TRUE;
 }
 
 void prStat()
 {
-        word i, j, tdiff[3];
+        word i, j, tsujet, tdiff[3];
 
         tdiff[0] = tdiff[1] = tdiff[2] = 0;
         printf("\nLe lot contient %u questions r{parties ainsi :\n\n", total);
         printf("Sujet  Diff. 1     Diff. 2     Diff.3");
         for (i=0; i<6; i++) {
                 printf("\n%u      ", i+1);
+                tsujet = sdiff[i][0]+sdiff[i][1]+sdiff[i][2];
                 for (j=0; j<3; j++) {
-                        printf("%4u (%2d%%)  ", sdiff[i][j],
-                        100*sdiff[i][j]/(sdiff[i][0]+sdiff[i][1]+sdiff[i][2]));
+                        printf("%4u (%2u%%)  ", sdiff[i][j],
+                                pourcent(sdiff[i][j], tsujet));
                         tdiff[j] += sdiff[i][j];
                 }
         }
         printf("\nTotal  ");
         for (j=0; j<3; j++)
-                printf("%4u (%2d%%)  ", tdiff[j], 100*tdiff[j]/total);
+                printf("%4u (%2u%%)  ", tdiff[j],
+                        pourcent(tdiff[j], tdiff[0]+tdiff[1]+tdiff[2]));
         printf("\n");
 }
 
-strupr(s)
-register char *s;
+word pourcent(n, total)
+word n, total;
 {
-        while(*s++ = islower(*s) ? _toupper(*s) : *s);
+        return total ? (word)(100L*n/total) : 0;
+}
+
+void strupr(s)
+char *s;
+{
+        for (; *s; s++) *s = toupper(*s);
 }
 
 void erreur(n)

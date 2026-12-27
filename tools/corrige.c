@@ -20,14 +20,17 @@ Auteur : Eric LE BRAS
 Versions :
 0.1    03/01/90    Tri des questions
 0.2    24/03/23    Remplacement onexit() par atexit()
+0.3    27/12/26    Correction du tri, et lecture sur l'entree standard
 
 ****************************************************************/
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <types.h>
 
 #define LBUFF   256
+#define MAXQUEST 1000
 
 FILE *lot;
 char buffer[LBUFF];
@@ -41,10 +44,11 @@ struct elemtable {
     } ucle;
     Word diff;
     long offset;
-} table[1000];
+} table[MAXQUEST];
 
 int main();
 void corrige();
+void copieentree();
 void litligne();
 void strupr();
 void error();
@@ -63,7 +67,10 @@ char *argv[];
               printf("Ecrit par Eric LE BRAS\n");
          } else if (!strcmp(argv[1], "-t"))
               if (argc == 2) /* pas de specification du fichier en entree */
-                   corrige(argv[1], stdin);
+                   {
+                        copieentree();
+                        corrige(argv[1], lot);
+                   }
               else
                    if ((lot = fopen(argv[2], "r")) == NULL)
                         error("corrige: impossible d'ouvrir %s", argv[2]);
@@ -83,7 +90,7 @@ void corrige(action, lot)
 char *action;
 FILE *lot;
 {
-    int n, i = 0;
+    int n = 0, i;
     int compare();
 
     litligne();
@@ -93,6 +100,8 @@ FILE *lot;
     fprintf(stderr, "corrige: lecture des questions\n");
     for (litligne(); !feof(lot); litligne()) {
          if (*buffer == '#') {
+              if (n == MAXQUEST)
+                   error("corrige: trop de questions dans le lot", NULL);
               sscanf(buffer, "#%u,%u,%u",
                    &table[n].ucle.detail.numcarte,
                    &table[n].ucle.detail.numquest,
@@ -122,6 +131,17 @@ struct elemtable *q1, *q2;
 
     d = q1->ucle.cle - q2->ucle.cle;
     return d ? (d > 0 ? 1 : -1) : 0;
+}
+
+/* L'entree standard ne permet pas fseek() : on en fait une copie */
+void copieentree()
+{
+    if ((lot = tmpfile()) == NULL)
+         error("corrige: impossible de creer le fichier temporaire", NULL);
+    while (fgets(buffer, LBUFF, stdin) != NULL)
+         if (fputs(buffer, lot) == EOF)
+              error("corrige: erreur d'ecriture du fichier temporaire", NULL);
+    rewind(lot);
 }
 
 void litligne()

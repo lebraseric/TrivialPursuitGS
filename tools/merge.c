@@ -20,12 +20,20 @@ Date : 10 Octobre 1989
 */
 
 #include <STDIO.H>
+#include <STDLIB.H>
 #include <ERRNO.H>
 #include <STRING.H>
 #include <TYPES.H>
+#include <GSOS.H>
 #include "typedefs.h"
 
 #define LBUFF 1024
+
+/* Type des bases de questions, attendu par le dialogue d'ouverture du jeu */
+#define TYPE_BASE 0xF5
+#define AUX_BASE  0x6367
+
+extern int _toolErr;
 
 FILE *fbase, *finfo, *findex, *fdata;
 tInfoRec infoRec;
@@ -35,7 +43,10 @@ char *msg[] = {
    "Erreur n[",
    "Fichier non trouv{",
    "Nom de base > 10 caract}res",
-   "Nombre de questions erron{"
+   "Nombre de questions erron{",
+   "Impossible de fixer le type de la base, erreur",
+   "Trop de questions pour une seule base",
+   "Fichier .DATA incorrect"
 };
 
 void merge();
@@ -45,6 +56,7 @@ void writeinfo();
 char *convstr();
 void writeindex();
 void writedata();
+void settype();
 void erreur();
 void errnum();
 
@@ -70,6 +82,7 @@ char *base;
    fclose(findex);
    fclose(fdata);
    fclose(fbase);
+   settype(base);
 }
 
 void openfiles(base)
@@ -114,8 +127,7 @@ void writeinfo()
 
    linfo = sizeof(infoRec);
    if (!fwrite((char *)&linfo, sizeof(linfo), 1, fbase)) errnum();
-   if (!fgets(buffer, LBUFF, finfo) && !feof(finfo)) errnum();
-   while (!feof(finfo)) {
+   while (fgets(buffer, LBUFF, finfo)) {
        switch (toupper(*buffer)) {
            case 'N' : sscanf(buffer, "%*c:%29[^\n]", infoRec.nom);
                       break;
@@ -128,52 +140,61 @@ void writeinfo()
            case '3' :
            case '4' :
            case '5' :
-           case '6' : convstr(infoRec.theme[*buffer - 49], buffer + 2);
+           case '6' : if (buffer[1] == ':')
+                           convstr(infoRec.theme[*buffer - 49], buffer + 2,
+                                   (word) sizeof(infoRec.theme[0]));
                       break;
        }
-       if (!fgets(buffer, LBUFF, finfo) && !feof(finfo)) errnum();
    }
+   if (ferror(finfo)) errnum();
    if (!fwrite((char *)&infoRec, sizeof(infoRec), 1, fbase)) errnum();
 }
 
-char *convstr(dest, src)
+/* Convertit src en Mac OS Roman dans dest, qui fait taille octets.
+   Un texte trop long est tronque */
+char *convstr(dest, src, taille)
 char *dest, *src;
+word taille;
 {
-   char *p = dest;
+   char *p = dest, c;
 
-   while (*src != '\n') {
-       switch (*src) {
-           case '@' : *dest = '\210';
+   while (*src && *src != '\n') {
+       c = *src++;
+       switch (c) {
+           case '@' : c = '\210';
                       break;
-           case '\\' : *dest = '\215';
+           case '\\' : c = '\215';
                        break;
-           case '{' : *dest = '\216';
+           case '{' : c = '\216';
                       break;
-           case '}' : *dest = '\217';
+           case '}' : c = '\217';
                       break;
-           case '|' : *dest = '\235';
+           case '|' : c = '\235';
                       break;
-           case '~' :
-           case '^' : switch (*(src+1)) {
-                           case 'a' : *dest = '\211';
+           case '~' :           /* trema : code du circonflexe + 1 */
+           case '^' : if (!*src || *src == '\n') continue;
+                      switch (*src) {
+                           case 'a' : c = (c == '~') + '\211';
                                       break;
-                           case 'e' : *dest = '\220';
+                           case 'e' : c = (c == '~') + '\220';
                                       break;
-                           case 'i' : *dest = '\224';
+                           case 'i' : c = (c == '~') + '\224';
                                       break;
-                           case 'o' : *dest = '\231';
+                           case 'o' : c = (c == '~') + '\231';
                                       break;
-                           case 'u' : *dest = '\236';
+                           case 'u' : c = (c == '~') + '\236';
                                       break;
-                           default : *dest = *(src+1);
+                           default : c = *src;
                       }
-                      if (*(src+1) != '\n')
-                           if (*src++ == '~') (*dest)++;
+                      src++;
                       break;
-           default : *dest = *src;
        }
-       dest++;
-       src++;
+       if (dest - p >= taille - 1) {
+           printf("Attention, texte tronqu{ @ %u caract}res : %s",
+                  taille - 1, buffer);
+           break;
+       }
+       *dest++ = c;
    }
    *dest = '\0';
    return p;
@@ -189,6 +210,8 @@ void writeindex()
 
    if (!fread((char *)&offset, sizeof(offset), 1, findex)) errnum();
    if (offset/sizeof(indrec) != infoRec.nbQuest) erreur(4);
+   /* la position du premier texte doit tenir sur 16 bits */
+   if ((long)offset + sizeof(infoRec) + 4 > 65535L) erreur(6);
    offset += sizeof(infoRec) + 4;
    if (!fwrite((char *)&offset, sizeof(offset), 1, fbase)) errnum();
    for (i=1; i<=infoRec.nbQuest; i++) {
@@ -202,13 +225,32 @@ void writedata()
 {
    word ldata;
 
-   if (!fread((char *)&ldata, sizeof(ldata), 1, fdata)) errnum();
-   while (!feof(fdata)) {
-       if (!fread(buffer, 1, ldata, fdata)) errnum();
+   while (fread((char *)&ldata, sizeof(ldata), 1, fdata) == 1) {
+       if (ldata > LBUFF || fread(buffer, 1, ldata, fdata) != ldata) erreur(7);
        if (!fwrite((char *)&ldata, sizeof(ldata), 1, fbase)) errnum();
-       if (!fwrite(buffer, 1, ldata, fbase)) errnum();
-       if (!fread((char *)&ldata, sizeof(ldata), 1, fdata) && !feof(fdata))
-           errnum();
+       if (fwrite(buffer, 1, ldata, fbase) != ldata) errnum();
+   }
+   if (ferror(fdata)) errnum();
+}
+
+/* Donne au fichier base le type des bases de questions */
+void settype(base)
+char *base;
+{
+   static GSString255 nom;
+   static FileInfoRecGS info = { 4, &nom };
+
+   strcpy(nom.text, base);
+   nom.length = strlen(base);
+   GetFileInfoGS(&info);
+   if (!_toolErr) {
+       info.fileType = TYPE_BASE;
+       info.auxType = AUX_BASE;
+       SetFileInfoGS(&info);
+   }
+   if (_toolErr) {
+       printf("%s $%x\n", *(msg+5), _toolErr);
+       exit(5);
    }
 }
 
