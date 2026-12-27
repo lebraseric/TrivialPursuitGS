@@ -11,7 +11,9 @@ A French-language Trivial Pursuit game for the Apple IIgs, written in 1989-1990 
 Cross-compile on macOS with [GoldenGate](https://juiced.gs/store/golden-gate/) (`iix` on the PATH, libraries in `/Library/GoldenGate`):
 
 ```sh
-make all      # objects in obj/, generated macros in macros/, application: ./trivial
+make all      # objects in obj/, generated macros in macros/, application: ./trivial,
+              # question base: bases/genus
+make base     # question base only
 make clean
 ```
 
@@ -25,16 +27,17 @@ Build facts:
 - The linker produces file type EXE ($B5, an ORCA shell program), so the `Makefile` then runs `iix chtyp -t s16` to make `trivial` a GS/OS application (S16, $B3) that the Finder can launch.
 - `keep=obj/$` is ORCA syntax (`$` = source base name), written `$$` in the `Makefile`.
 - `MAKE.ORCA` and `TRIVIAL.LNK` are the original native scripts. They use the 1990 disk layout and are out of date (`sounds.c` is missing, for example).
-- `README.md` says ORCA/C 1.1 with K&R headers is required. That applies to the original release (commit 2eef67c), not to the current code.
+- `bases/genus` is generated with `append` and `merge` (built in `obj/`) and is not tracked. Edit the lots, never the base. `make clean` leaves it in place.
+- The lots come from `lots.prives/` when it exists, otherwise from `lots/`, a sample of 60 questions. **Never commit or publish `lots.prives/` or `bases/`**: they hold the original questions, which must stay out of this public repository.
 
-The `tools/` programs have no make target. Each is a single file:
+`make` builds `append` and `merge` in `obj/` for the question base. `control` and `corrige` have no make target. Each tool is a single file:
 
 ```sh
 iix compile -I -P cc=-i"src" tools/merge.c 'keep=obj/$'
 iix link obj/merge keep=merge
 ```
 
-There are no automated tests. Checking behaviour means running `trivial` in an emulator or on real hardware, with a question base available (see below). A successful compile and link is not evidence that the UI works.
+There are no automated tests. Checking behaviour means running `trivial` in an emulator or on real hardware, with the question base (see below). A successful compile and link is not evidence that the UI works.
 
 ## Source layout
 
@@ -94,7 +97,7 @@ Integers are little-endian. Structs are written to disk as they are in memory, s
 
 **Saved game**: type $F6, aux type $6367. A version word (`VERSION`, $0100), then `PJeu`.
 
-**Question base**: type $F5, aux type $6367. The open dialog lists only that type. `tools/merge.c` sets it, but transferred files often lose it: restore it with `iix chtyp -t 0xF5 -a 0x6367 <base>`. Opened at `9:bases:genus`, that is `bases/genus` next to the application; if that fails, the user is asked to locate one. No base is included in this repository.
+**Question base**: type $F5, aux type $6367. The open dialog lists only that type. `tools/merge.c` sets it, but transferred files often lose it: restore it with `iix chtyp -t 0xF5 -a 0x6367 <base>`. Opened at `9:bases:genus`, that is `bases/genus` next to the application; if that fails, the user is asked to locate one. `make` builds it from the lots.
 
 1. Word: size of `tInfoRec` (214), then the `tInfoRec`.
 2. Word: offset of the first question text.
@@ -103,7 +106,7 @@ Integers are little-endian. Structs are written to disk as they are in memory, s
 
 **Text packing**: three 5-bit codes per 16-bit word, stored high byte first, lowest bit unused. Codes 0 and 1 are escapes to the second and third tables of `litc()` in `os.c`. The encoder is `code()` in `tools/append.c`; the two must stay in step.
 
-**Building a base**, starting from a text file (a "lot"):
+**Building a base**, starting from a text file (a "lot", such as those in `lots/`; `make base` runs steps 3 and 4 on them):
 
 ```text
 GENUS

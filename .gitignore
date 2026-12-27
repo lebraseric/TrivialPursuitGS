@@ -10,3 +10,11 @@ obj/
 
 # Macros
 macros/
+
+# Question base (built by make), and private lots: never publish them
+bases/
+lots.prives/
+
+# Finder files
+.DS_Store
+Finder.Data

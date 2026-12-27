@@ -1,5 +1,12 @@
 TARGETS = trivial
 
+# Question base, built from the lots: the game opens it as 9:bases:genus
+BASE = bases/genus
+# lots/ holds a small sample. Your own lots, with their genus.info, go in
+# lots.prives/: it is ignored by git and used instead when it exists
+LOTDIR = $(if $(wildcard lots.prives/LOT*),lots.prives,lots)
+LOTS = $(sort $(wildcard $(LOTDIR)/LOT*))
+
 IIX = iix
 CHTYP = iix chtyp
 COMPILE = iix compile
@@ -13,12 +20,12 @@ OBJECTS = obj/startup.a obj/main.a obj/dialogs.a obj/desk.a \
 	obj/jfen.a obj/os.a obj/initdesk.a obj/sounds.a obj/ticons.a \
 	obj/sons.a obj/dlgdata.a
 
-all : obj macros objects $(TARGETS)
+all : obj macros objects $(TARGETS) $(BASE)
 
 # Remove a target whose recipe failed (a failed link still writes its output)
 .DELETE_ON_ERROR:
 
-.PHONY: clean
+.PHONY: all objects base clean
 clean:
 	rm -f $(TARGETS)
 	rm -rf obj macros
@@ -82,3 +89,21 @@ macros/dlgdata.mac: src/dlgdata.asm
 
 obj/dlgdata.a: src/dlgdata.asm macros/dlgdata.mac
 	$(ASSEMBLE) src/dlgdata.asm keep=obj/$$
+
+# Tools used to build the question base
+obj/append obj/merge: obj/%: tools/%.c src/typedefs.h | obj
+	$(COMPILE) $(CFLAGS) tools/$*.c keep=obj/$$
+	$(LINK) obj/$* keep=$@
+
+base: $(BASE)
+
+# append asks for a confirmation before creating a new base
+$(BASE): $(LOTS) $(LOTDIR)/genus.info obj/append obj/merge
+	rm -f obj/genus obj/genus.ind obj/genus.data
+	for lot in $(LOTS); do \
+		echo o | $(IIX) obj/append obj/genus $$lot || exit 1; \
+	done
+	cp $(LOTDIR)/genus.info obj/genus.info
+	$(IIX) obj/merge obj/genus
+	mkdir -p bases
+	cp obj/genus $@
