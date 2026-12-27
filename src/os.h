@@ -11,7 +11,7 @@ int initBase(char *, tInfoRec *);
 void reInitBase(void);
 int nouvQuest(tQuestion *question);
 int fermeBase(void);
-void Ouvrir(void);
-void Enregistrer(void);
+Boolean Ouvrir(void);
+Boolean Enregistrer(void);
 
 #endif

@@ -17,9 +17,9 @@ make clean
 
 Build facts:
 
-- A new source file must be added in three places in the `Makefile`: `OBJECTS`, the link command, and its own compile rule. A missing one shows up as `Unresolved reference` errors at link time.
+- A new source file must be added in three places in the `Makefile` (four for C, see `C_OBJECTS` below): `OBJECTS`, the link command, and its own compile rule. A missing one shows up as `Unresolved reference` errors at link time.
 - The linker writes its output even when it fails; `.DELETE_ON_ERROR` removes it so the next `make` retries.
-- Header dependencies in the `Makefile` are incomplete (`typedefs.h`, `sounds.h`, `desk.h`, `jfen.h`, `os.h`... are not listed). After changing a header, do a clean build. This matters most for `typedefs.h`, whose structs are shared by every module.
+- Every C object depends on all of `src/*.h` in the `Makefile`, because the structs in `typedefs.h` are shared by every module. A new C source file must also be added to `C_OBJECTS`: objects built with different struct layouts link without any error and misbehave at run time.
 - Object names mix `.a` and `.A`; this works because the macOS filesystem is case-insensitive.
 - `obj/startup` must stay first in the link: it holds the initialization segment.
 - The linker produces file type EXE ($B5, an ORCA shell program), so the `Makefile` then runs `iix chtyp -t s16` to make `trivial` a GS/OS application (S16, $B3) that the Finder can launch.
@@ -94,7 +94,7 @@ Integers are little-endian. Structs are written to disk as they are in memory, s
 
 **Saved game**: type $F6, aux type $6367. A version word (`VERSION`, $0100), then `PJeu`.
 
-**Question base**: type $F5, aux type $6367. Opened at `9:bases:genus`, that is `bases/genus` next to the application; if that fails, the user is asked to locate one. No base is included in this repository.
+**Question base**: type $F5, aux type $6367. The open dialog lists only that type. `tools/merge.c` sets it, but transferred files often lose it: restore it with `iix chtyp -t 0xF5 -a 0x6367 <base>`. Opened at `9:bases:genus`, that is `bases/genus` next to the application; if that fails, the user is asked to locate one. No base is included in this repository.
 
 1. Word: size of `tInfoRec` (214), then the `tInfoRec`.
 2. Word: offset of the first question text.
@@ -114,7 +114,7 @@ Réponse
 
 1. `corrige -t lot > sorted`: sort by card, then theme.
 2. `control lot`: check sequence and values, print statistics.
-3. `append base lot`: encode and append to `base.ind` and `base.data`.
+3. `append base lot`: encode and append to `base.ind` and `base.data`. The whole lot is checked first: a character that the packing cannot encode (such as `/`), a line over 254 characters or a missing answer stops it with the line number, and the base is left untouched. A base holds at most 9331 questions.
 4. `merge base`: combine `base.info`, `base.ind` and `base.data` into `base`. The `#:` count in `base.info` must match the index.
 
 In question text, `<` toggles italics and `"` becomes French guillemets when drawn (`Ecrit`).
@@ -130,7 +130,7 @@ Source files are pure ASCII. Do not type accented characters into them. There ar
 
 - `"\p..."` is a Pascal string (length byte first). Player names in `pJeu` are Pascal strings; theme names and decoded questions are C strings.
 - In `LETextBox2` and `AlertWindow` strings, `\1` starts a style command: `\1S` style, `\1J` justification, `\1C` colour, each followed by a word. Instruction pages end with `\33`.
-- Toolbox callbacks are declared `pascal`. Toolbox errors are in `_toolErr`.
+- Toolbox callbacks are declared `pascal` and wrapped in `#pragma databank 1` / `0`, because the Toolbox does not set the data bank register. A callback that returns a value (the Standard File filters) also needs `#pragma toolparms 1` / `0`, or the result never reaches the stack; it can then no longer be called from C. Toolbox errors are in `_toolErr`.
 - Assembly symbols shared with C need `objcase on`, since C names are case-sensitive.
 - Sound samples are a length word followed by raw 8-bit data. `FFStartSound` works in 256-byte pages, so a partial last page is dropped.
 - `mjuke` (`MJ...`) calls are commented out: that music tool is not part of the build.

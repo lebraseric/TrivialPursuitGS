@@ -17,6 +17,7 @@
 /*  Headers C standards  */
 
 #include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -46,9 +47,21 @@ static char *strnstr(char *src, char *sub, Word n);
 static int Ecrit(char *p, int v);
 
 
+/* Champs d'une entree de catalogue ProDOS. Le type ne fait qu'un octet : le
+   suivant appartient deja a key_pointer */
+#define TYPE_FICHIER(entree) (*(Byte *)((entree) + 0x10))
+#define AUX_FICHIER(entree)  (*(Word *)((entree) + 0x1f))
+
+#define DOSSIER 0x0F
+
+/* Appelees par Standard File, qui attend le resultat sur la pile */
+#pragma databank 1
+#pragma toolparms 1
+
 static pascal int filterBase(long Dir)
 {
-        if ((*(word*)(Dir+0x10)==0xF5) && (*(word*)(Dir+0x1f)==0x6367))
+        if (TYPE_FICHIER(Dir) == DOSSIER
+            || (TYPE_FICHIER(Dir) == 0xF5 && AUX_FICHIER(Dir) == 0x6367))
                 return (displaySelect);
         else
                 return (noDisplay);
@@ -56,23 +69,41 @@ static pascal int filterBase(long Dir)
 
 static pascal int filterOuvrir(long Dir)
 {
-        if ((*(word*)(Dir+0x10)==0xF6) && (*(word*)(Dir+0x1f)==0x6367))
+        if (TYPE_FICHIER(Dir) == DOSSIER
+            || (TYPE_FICHIER(Dir) == 0xF6 && AUX_FICHIER(Dir) == 0x6367))
                 return (displaySelect);
         else
                 return (noDisplay);
 }
 
+#pragma toolparms 0
+#pragma databank 0
+
 int OuBase(void)
 {
     SFReplyRec      Base;
+    char            chemin[sizeof(Base.fullPathname)];
 
-    SFGetFile(30, 45, "\pO\235 se trouve la base de questions ?", (WordProcPtr)filterBase, NIL, &Base);
-    if (Base.good) {
-        p2cstr(Base.fullPathname);
-        initBase(Base.fullPathname, &InfoRec);
-        return 0;
-    } else
-        return 1;
+    while (TRUE) {
+        SFGetFile(30, 45, "\pO\235 se trouve la base de questions ?", (WordProcPtr)filterBase, NIL, &Base);
+        if (!Base.good)
+            return 1;
+        strcpy(chemin, p2cstr(Base.fullPathname));
+        if (!initBase(chemin, &InfoRec))
+            return 0;
+        AlertWindow(0, NULL,
+            (Ref)"33/Cette base de questions est illisible./^#0");
+    }
+}
+
+/* Chemin a retablir si une ouverture ou une sauvegarde echoue */
+static GSString255 ancChemin;
+
+static void ChangeChemin(char *chemin)
+{
+    ancChemin = jeu.chemin;
+    strcpy(jeu.chemin.text, chemin);
+    jeu.chemin.length = strlen(jeu.chemin.text);
 }
 
 void DoOuvrir(void)
@@ -82,20 +113,19 @@ void DoOuvrir(void)
     if (jeu.action)
         Fermer();
     if (!jeu.action) {
-         SFGetFile(30, 45, "\pOuvrir le jeu :", (WordProcPtr)filterOuvrir, NIL, &choix);
-         if (choix.good) {
-             p2cstr(choix.filename);
-             p2cstr(choix.fullPathname);
-             strcpy(jeu.nom, choix.filename);
-             strcpy(jeu.chemin.text, choix.fullPathname);
-             jeu.chemin.length = strlen(jeu.chemin.text);
-             Ouvrir();
-             jeu.nouveau = FALSE;
-             jeu.action = FALSE;
-             Coche();
-             RedessineJFen();
-             RedessineFond();
-         }
+        SFGetFile(30, 45, "\pOuvrir le jeu :", (WordProcPtr)filterOuvrir, NIL, &choix);
+        if (choix.good) {
+             ChangeChemin(p2cstr(choix.fullPathname));
+             if (Ouvrir()) {
+                  strcpy(jeu.nom, p2cstr(choix.filename));
+                  jeu.nouveau = FALSE;
+                  jeu.action = FALSE;
+                  Coche();
+                  RedessineJFen();
+                  RedessineFond();
+             } else
+                  jeu.chemin = ancChemin;
+        }
     }
 }
 
@@ -113,20 +143,19 @@ void DoSauverSous(void)
 
     SFPutFile(25, 45, "\pSauver le jeu sous :", "\pSans.titre", 15, &choix);
     if (choix.good) {
-        p2cstr(choix.filename);
-        p2cstr(choix.fullPathname);
-        strcpy(jeu.nom, choix.filename);
-        strcpy(jeu.chemin.text, choix.fullPathname);
-        jeu.chemin.length = strlen(jeu.chemin.text);
-        Enregistrer();
-        jeu.nouveau = FALSE;
+        ChangeChemin(p2cstr(choix.fullPathname));
+        if (Enregistrer()) {
+             strcpy(jeu.nom, p2cstr(choix.filename));
+             jeu.nouveau = FALSE;
+        } else
+             jeu.chemin = ancChemin;
     }
 }
 
 void DoInstr(void)
 {
    GrafPortPtr  CurPort,dlgInstr;
-   word         itemHit;
+   word         itemHit = 0;
    int          page=0;
 
    static ItemTemplate annuler = {
@@ -318,12 +347,12 @@ tout cela via le serveur. \r Nos amiti\216s \210 tous, et \r\r \
 
     static ItemTemplate bInfo = {
          2,
-         { 110, 120, 125, 180 },
+         { 134, 120, 149, 180 },
          buttonItem, "\pInfos...", 0, 0, 0L };
 
     static ItemTemplate bOk = {
          1,
-         { 110,40,125,90 },
+         { 134,40,149,90 },
          buttonItem, "\pOk", 0, 2, 0L };
 
     static ItemTemplate bOkInfo = {
@@ -332,7 +361,7 @@ tout cela via le serveur. \r Nos amiti\216s \210 tous, et \r\r \
          buttonItem, "\pOk", 0, 2, 0L };
 
     static DialogTemplate tmpAbout = {
-         { 40, 48, 170, 272 },
+         { 28, 48, 182, 272 },
          TRUE, 0L,
          { &bOk, &bInfo, 0L } };
 
@@ -356,7 +385,11 @@ tout cela via le serveur. \r Nos amiti\216s \210 tous, et \r\r \
     MoveTo(25, 75);
     DrawCString("par Zubrowka et 42-Crew");
     MoveTo(20, 90);
-    DrawCString("Version 1.01 - 15/12/1990");
+    DrawCString("Version 1.02 - 27/12/2026");
+    MoveTo(20, 106);
+    DrawCString("Corrections : sauvegarde,");
+    MoveTo(20, 117);
+    DrawCString("r\216ponses, fin de la base");
     DrawIcon((Pointer)&camembertIcon, 0, 10, 10);
     ItemHit = ModalDialog(0L);
     CloseDialog(dlgAbout);
@@ -488,10 +521,10 @@ void DoNoms(void)
         }
         if (!pJeu.joueur[pJeu.tour].enJeu)
             JoueurSuivant();
+        jeu.action = TRUE;
     }
     RedessineJFen();
     CloseDialog(dlgJoueurs);
-    jeu.action = TRUE;
 }
 
 void DoScores(void)
@@ -767,7 +800,16 @@ Boolean DoQuestRep(Word theme)
 
     Question.qSujet = theme;
     Question.qDiff = pJeu.diff; /*   Suivant la valeur du menu difficulte */
-    if ((rc = nouvQuest(&Question)) == 0) {
+    rc = nouvQuest(&Question);
+    if (rc == -2 || rc == -3) {
+         AlertWindow(0, NULL,
+(Ref)"33/\
+Questions \216puis\216es; la base va \220tre r\216initialis\216e./\
+^#6\0");
+         reInitBase();
+         rc = nouvQuest(&Question);
+    }
+    if (rc == 0) {
          dlgQR = GetNewModalDialog(&tmpDlgQR);
          HideDItem(dlgQR, 3);
          HideDItem(dlgQR, 4);
@@ -839,35 +881,27 @@ Boolean DoQuestRep(Word theme)
          SetPort(oldPort);
          return (ItemHit2 == 4 || (ItemHit2 == 6 && ItemHit1 == 1)) ?
               TRUE : FALSE;
-    } else
-        switch (rc) {
-            case -2 :
-            case -3 : AlertWindow(0, NULL,
-(Ref)"33/\
-Questions \216puis\216es; la base va \220tre r\216initialis\216e./\
-^#6\0");
-                      reInitBase();
-                      break;
-            default : SysErr();
-        }
+    }
+    /* Aucune question pour ce theme et ce niveau, ou erreur de lecture */
+    if (rc != -2 && rc != -3)
+        SysErr();
+    return FALSE;
 }
 
 static Word Compare(char *qRep, char *jRep)
 {
      int i=0;
-     char cqRep[255];
+     char cqRep[256], cjRep[256];
      char comparaison[5];
 
-     p2cstr(jRep);
-
      Majuscule(cqRep, qRep);
-     Majuscule(jRep, jRep);
+     Majuscule(cjRep, p2cstr(jRep));     /* jRep reste une chaine Pascal */
 
-     if (strcmp(cqRep, jRep) == 0)
+     if (strcmp(cqRep, cjRep) == 0)
           return 2;
      else
-          for (i=0; jRep[i]; i++)
-               if (strnstr(cqRep, jRep+i, 4))
+          for (i=0; cjRep[i]; i++)
+               if (strnstr(cqRep, cjRep+i, 4))
                     return 1;
      return 0;
 }
@@ -954,22 +988,29 @@ Minitel : 3614 RTEL1 ou RTEL2 \15\
 Bal Zubrowka/^#6\0");
 }
 
+#define LIGNE 272       /* largeur d'une ligne de texte, en pixels */
+
 static int Ecrit(char *p, int v)
 {
-    int i, npix;
+    int i, large, npix;
     Boolean lf = FALSE, italique = FALSE, guillemet = FALSE;
 
     MoveTo(10, v);
-    npix = 272;
+    npix = LIGNE;
     do {
         for (i = 0; TextWidth(p, i+1) < npix && p[i] != '<' && p[i]; i++)
             if (p[i] == '"')
                 p[i] = (guillemet = !guillemet) ? 0xc7 : 0xc8;
         if (TextWidth(p, i+1) >= npix)
             lf = TRUE;
+        large = i;
         while (p[i] && (p[i] != ' ' || ispunct(p[i+1]) && p[i+1] != '"')
             && p[i-1] != '-' && p[i] != '<' && i) i--;
-        if (i || p[i] == '\0' || p[i] == '<') {
+        if (!i && lf && npix == LIGNE && *p != '<') {
+            /* mot plus large que la ligne : on le coupe */
+            DrawText(p, large);
+            p += large;
+        } else if (i || p[i] == '\0' || p[i] == '<') {
             DrawText(p, i);
             if (p[i] == '\0')
                 break;
@@ -981,7 +1022,7 @@ static int Ecrit(char *p, int v)
         if (lf) {
             MoveTo(10, v += 15);
             lf = FALSE;
-            npix = 272;
+            npix = LIGNE;
         }
     } while (TRUE);
     return v+15;
@@ -991,7 +1032,8 @@ void Fermer(void)
 {
     switch (AlertWindow(0, NULL,
         (Ref)"32/Voulez-vous sauver la partie avant de fermer ?/^#2/#3/#1")) {
-        case 0 : DoSauver();
+        case 0 : DoSauver();    /* jeu.action reste vrai si annulation */
+                 break;
         case 1 : jeu.action = FALSE;
     }
 }

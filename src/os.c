@@ -26,10 +26,17 @@
 #include <types.h>
 
 
+#define LTEXTE  1024    /* question et reponse codees, comme dans append.c */
+
+#define ERR_OUVRIR "33/Erreur disque $*0 : impossible d'ouvrir la partie./^#0"
+#define ERR_SAUVER "33/Erreur disque $*0 : la partie n'est pas sauv\216e./^#0"
+
+
 /*  Variables statiques  */
 
 static FILE *fbase;
-static char *p;
+static char *p, *fin;
+static Word erreurDisque;
 static word t, n, nmax;
 static Boolean baseOuverte = FALSE;
 static struct _index {
@@ -46,20 +53,32 @@ static void litchamps(register char *);
 static char litc(void);
 static char nextc(void);
 
+/* Ouvre une base de questions. Retourne 0, ou un code d'erreur non nul */
 int initBase(char *cheminBase, tInfoRec *infoRec)
 {
-   word l;
+   word l, debut;
 
-   if (!(fbase = fopen(cheminBase, "rb"))) return errno;
-   if (!fread((char *)&l, sizeof(l), 1, fbase)) return errno;
-   if (!fread((char *)infoRec, sizeof(tInfoRec), 1, fbase)) return errno;
-   nmax = n = infoRec->nbQuest - 1;
-   fseek(fbase, (long)(l + 2), 0);
-   if (!fread((char *)&l, sizeof(l), 1, fbase)) return errno;
-   if (!(index = (struct _index *)malloc(l))) return -1;
-   if (!fread((char *)index, sizeof(struct _index),nmax,fbase)) return errno;
-   baseOuverte = TRUE;
-   return 0;
+   if (!(fbase = fopen(cheminBase, "rb"))) return errno ? errno : -1;
+   index = NULL;
+   if (fread((char *)&l, sizeof(l), 1, fbase) == 1
+       && l >= sizeof(tInfoRec)
+       && fread((char *)infoRec, sizeof(tInfoRec), 1, fbase) == 1
+       && infoRec->nbQuest
+       && !fseek(fbase, (long)l + 2, 0)
+       && fread((char *)&debut, sizeof(debut), 1, fbase) == 1
+       /* l'index doit tenir entre l'en-tete et la premiere question */
+       && debut >= 4L + l + (long)infoRec->nbQuest * sizeof(struct _index)
+       && (index = (struct _index *)malloc(debut))
+       && fread((char *)index, sizeof(struct _index), infoRec->nbQuest, fbase)
+              == infoRec->nbQuest)
+   {
+       nmax = n = infoRec->nbQuest;
+       baseOuverte = TRUE;
+       return 0;
+   }
+   if (index) free(index);
+   fclose(fbase);
+   return -1;
 }
 
 void reInitBase(void)
@@ -67,6 +86,7 @@ void reInitBase(void)
    word i;
 
    for (i=0; i<nmax; index[i++].typeQuest &= 0x7f);
+   n = nmax;
 }
 
 int nouvQuest(tQuestion *question)
@@ -101,45 +121,94 @@ int nouvQuest(tQuestion *question)
    return rc;
 }
 
-void Ouvrir(void)
+static void ErreurDisque(char *message)
 {
+    char code[5];
+    Pointer toCode = code;
+
+    /* pas d'erreur signalee : lecture ou ecriture incomplete */
+    sprintf(code, "%.4X", erreurDisque ? erreurDisque : eofEncountered);
+    AlertWindow(0, (Pointer)&toCode, (Ref)message);
+}
+
+/* Lit ou ecrit un bloc entier. Retourne FALSE en cas d'erreur */
+static Boolean Transfert(Boolean ecriture, void *donnees, Word taille)
+{
+    IODCB.dataBuffer = (Pointer)donnees;
+    IODCB.requestCount = (LongWord)taille;
+    IODCB.transferCount = 0;
+    if (ecriture)
+        Write(&IODCB);
+    else
+        Read(&IODCB);
+    erreurDisque = _toolErr;
+    return !erreurDisque && IODCB.transferCount == IODCB.requestCount;
+}
+
+/* Lit la partie jeu.chemin. En cas d'echec, la partie en cours est intacte */
+Boolean Ouvrir(void)
+{
+    static PJeu lu;
     Word version;
     char verStr[8];
     Pointer toVerStr = verStr;
+    Boolean correct;
 
     Open(&openDCB);
+    if (erreurDisque = _toolErr) {
+        ErreurDisque(ERR_OUVRIR);
+        return FALSE;
+    }
     IODCB.refNum = closeDCB.refNum = openDCB.refNum;
-    IODCB.dataBuffer = (Pointer)&version;
-    IODCB.requestCount = (LongWord)sizeof(version);
-    Read(&IODCB);
-    if (version <= VERSION) {
-        IODCB.dataBuffer = (Pointer)&pJeu;
-        IODCB.requestCount = (LongWord)sizeof(pJeu);
-        Read(&IODCB);
-    } else {
+    correct = Transfert(FALSE, &version, sizeof(version));
+    if (correct && version > VERSION) {
+        Close(&closeDCB);
         sprintf(verStr, "%.1d.%.1d", version / 256, version & 0x00ff);
         AlertWindow(0, (Pointer)&toVerStr,
                 (Ref)"33/Jeu sauvegard\216 avec Trivial Pursuit version *0./^#6");
+        return FALSE;
     }
+    correct = correct && Transfert(FALSE, &lu, sizeof(lu));
     Close(&closeDCB);
+    if (!correct) {
+        ErreurDisque(ERR_OUVRIR);
+        return FALSE;
+    }
+    pJeu = lu;
+    return TRUE;
 }
 
-void Enregistrer(void)
+/* Ecrit la partie dans jeu.chemin. En cas d'echec, jeu.action ne change pas */
+Boolean Enregistrer(void)
 {
     static CreateRec createDCB = { 7, &jeu.chemin, 0xc3, 0xF6, 0x6367};
     static Word version = VERSION;
+    Boolean correct;
 
     Create(&createDCB);
-    Open(&openDCB);
+    erreurDisque = _toolErr;
+    if (!erreurDisque || erreurDisque == dupPathname) {
+        Open(&openDCB);
+        erreurDisque = _toolErr;
+    }
+    if (erreurDisque) {
+        ErreurDisque(ERR_SAUVER);
+        return FALSE;
+    }
     IODCB.refNum = closeDCB.refNum = openDCB.refNum;
-    IODCB.dataBuffer = (Pointer)&version;
-    IODCB.requestCount = (LongWord)sizeof(version);
-    Write(&IODCB);
-    IODCB.dataBuffer = (Pointer)&pJeu;
-    IODCB.requestCount = (LongWord)sizeof(pJeu);
-    Write(&IODCB);
+    correct = Transfert(TRUE, &version, sizeof(version))
+           && Transfert(TRUE, &pJeu, sizeof(pJeu));
     Close(&closeDCB);
+    if (correct && _toolErr) {      /* ecriture differee jusqu'a la fermeture */
+        erreurDisque = _toolErr;
+        correct = FALSE;
+    }
+    if (!correct) {
+        ErreurDisque(ERR_SAUVER);
+        return FALSE;
+    }
     jeu.action = FALSE;
+    return TRUE;
 }
 
 int fermeBase(void)
@@ -155,20 +224,30 @@ int fermeBase(void)
 static int decode(tQuestion *question, long loc, FILE *fic)
 {
    word l;
-   char buffer[256];
+   static char buffer[LTEXTE];
 
-   fseek(fic, loc, 0);
-   if (!fread((char *)&l, sizeof(l), 1, fic)) return errno;
-   if (!fread(buffer, 1, l, fic)) return errno;
-   p = buffer; t=0;
+   if (fseek(fic, loc, 0)
+       || fread((char *)&l, sizeof(l), 1, fic) != 1
+       || l > sizeof(buffer)
+       || fread(buffer, 1, l, fic) != l) return errno ? errno : -1;
+   p = buffer; fin = buffer + l; t=0;
    litchamps(question->qQuestion);
    litchamps(question->qReponse);
    return 0;
 }
 
+/* Decode un texte, limite a 255 caracteres */
 static void litchamps(register char *dest)
 {
-   while (*dest++ = litc());
+   char c;
+   word i = 0;
+
+   while (c = litc())
+       if (i < 255) {
+           *dest++ = c;
+           i++;
+       }
+   *dest = '\0';
 }
 
 static char litc(void)
@@ -203,8 +282,11 @@ static char nextc(void)
    if (t)
        t--;
    else {
-       ut.utc[1] = *p++;
-       ut.utc[0] = *p++;
+       if (p < fin) {
+           ut.utc[1] = *p++;
+           ut.utc[0] = *p++;
+       } else
+           ut.utw = 0;          /* texte tronque : force la fin de chaine */
        t = 2;
    }
    return (char)(ut.utw >> (5 * t + 1) & 0x001f);

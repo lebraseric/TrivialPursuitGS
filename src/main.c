@@ -9,6 +9,7 @@
 #include "initdesk.h"
 #include "typedefs.h"
 #include "desk.h"
+#include "jfen.h"
 #include "sounds.h"
 #include "os.h"
 #include "dialogs.h"
@@ -81,6 +82,7 @@ static int old_border;
 
 
 static void ByeBye(void);
+static void FinBase(void);
 static void InitFont(void);
 static void ActivationFen(void);
 static void ExecMenu(int art);
@@ -100,6 +102,8 @@ main()
     atexit(ByeBye);
     if (rc = InitTools(mode320))
         exit(rc);
+    /* apres InitTools : la base est fermee avant l'arret des outils */
+    atexit(FinBase);
     srand((word)TickCount());   /* init du generateur pseudo-aleatoire */
     PlaceMenus(5);
     DecompacteFond();
@@ -144,9 +148,13 @@ main()
     }
 }
 
-void ByeBye(void)
+void FinBase(void)
 {
     fermeBase();
+}
+
+void ByeBye(void)
+{
     *border = old_border;
 }
 
@@ -220,6 +228,8 @@ void DoNouveau(void)
         pJeu.gagnee = FALSE;
         pJeu.tour = 0;
         pJeu.etape = LANCER_DE;
+        pJeu.de = 6;
+        pJeu.ndest = 0;
         RedessineJFen();
         RedessineFond();
     }

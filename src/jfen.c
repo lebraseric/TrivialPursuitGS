@@ -11,6 +11,11 @@
 #include "jfen.h"
 
 
+/*  Headers C standards  */
+
+#include <stdlib.h>
+
+
 /*  Headers Toolbox  */
 
 #include <types.h>
@@ -95,7 +100,8 @@ void LanceDe(void)
                 pJeu.de = rand() % 6;
             while (pJeu.de == oldDe);
             DessineDe(joueursDialog, DE);
-            JoueSon(&dice, 200, 1);
+            if (sonActif)
+                JoueSon(&dice, 200, 1);
             dt = TickCount() + (long)(4 + rand() % 20);
             oldDe = pJeu.de;
         }
@@ -122,6 +128,9 @@ void RedessineJFen(void)
         SetDItemValue(pJeu.joueur[i].enJeu, joueursDialog, i+1);
     }
 }
+
+/* Appelees par la Toolbox, qui ne fixe pas le registre de banc de donnees */
+#pragma databank 1
 
 void ContenuJFen(void)
 {
@@ -164,6 +173,8 @@ pascal void DessineDe(GrafPortPtr dialog, Word item)
     FrameRRect(&r, 16, 16);
     SetPenSize(oldPenSize.h, oldPenSize.v);
 }
+
+#pragma databank 0
 
 void JoueurSuivant(void)
 {

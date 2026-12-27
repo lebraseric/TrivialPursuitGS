@@ -12,6 +12,11 @@
 #include "jfen.h"
 
 
+/*  Headers C standards  */
+
+#include <stdlib.h>
+
+
 /*  Headers Toolbox  */
 
 #include <types.h>

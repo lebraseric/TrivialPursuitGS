@@ -28,8 +28,8 @@ Init           start startup
                pushlong   #PicPtr
                pushlong   #PicSize
                _UnPackBytes
-               bcs   Fin
-               pla
+               pla                      resultat a depiler meme si erreur
+               bcs   Fin                (pla ne modifie pas la retenue)
                shortm
                lda   #$C1
                sta   >$C029

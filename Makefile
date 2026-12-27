@@ -20,8 +20,8 @@ all : obj macros objects $(TARGETS)
 
 .PHONY: clean
 clean:
-	rm -f $(TARGETS) obj/* macros/*
-	rmdir obj macros
+	rm -f $(TARGETS)
+	rm -rf obj macros
 
 obj macros:
 	mkdir $@
@@ -42,6 +42,13 @@ macros/startup.mac: src/startup.asm
 
 obj/startup.a: src/startup.asm macros/startup.mac src/trivial.pak.asm
 	$(ASSEMBLE) src/startup.asm keep=obj/$$
+
+# The structs in typedefs.h are shared by every module: rebuild all the C
+# objects when any header changes
+C_OBJECTS = obj/main.a obj/dialogs.a obj/desk.a obj/jfen.a obj/os.a \
+	obj/initdesk.a obj/sounds.a
+
+$(C_OBJECTS): $(wildcard src/*.h)
 
 obj/main.a: src/main.c src/trivial.h src/initdesk.h
 	$(COMPILE) $(CFLAGS) src/main.c keep=obj/$$

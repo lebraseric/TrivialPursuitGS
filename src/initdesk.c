@@ -89,7 +89,9 @@ Word InitTools(Word mode)
     //           SoundStartUp((int) z);
     //           TLTextMountVolume(NullStr, "\pTool 069 introuvable", "\pContinuer", "\p");
     //    }
-       pgzero = NewHandle(256L,MyID,0xC00C,0L);
+       /* page directe : verrouillee, fixe, alignee, en banc 0 */
+       pgzero = NewHandle(256L,MyID,0xC005,0L);
+       ErrorCheck(4);
        z = *pgzero;
        SoundStartUp((int) z);
        ToolRecRef = StartUpTools(MyID, 0, (Ref)&toolTable);
@@ -145,6 +147,7 @@ static void ErrorCheck(int where)
        *Video = 0x41;                          /* Restaure le mode texte */
        TLTextMountVolume(NullStr, Texte, "\pQuitter", "\p");
        switch (where) {
+           case 4 :
            case 2 : MMShutDown(MyID);
            case 1 : TLShutDown(); break;
            default : CloseTools();

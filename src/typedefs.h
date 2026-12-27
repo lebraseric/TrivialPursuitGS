@@ -25,7 +25,7 @@
 
 typedef struct {
     GSString255 chemin;
-    char nom[15];
+    char nom[LNOM];
     Boolean nouveau, action;
 } Jeu;
 
