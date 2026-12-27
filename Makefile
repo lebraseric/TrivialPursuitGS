@@ -10,14 +10,17 @@ MACGEN = iix macgen
 CFLAGS = -I -P cc=-i"src"
 
 OBJECTS = obj/startup.a obj/main.a obj/dialogs.a obj/desk.a \
-	obj/jfen.a obj/os.a obj/initdesk.a obj/ticons.a obj/sons.a \
-	obj/dlgdata.a
+	obj/jfen.a obj/os.a obj/initdesk.a obj/sounds.a obj/ticons.a \
+	obj/sons.a obj/dlgdata.a
 
 all : obj macros objects $(TARGETS)
 
+# Remove a target whose recipe failed (a failed link still writes its output)
+.DELETE_ON_ERROR:
+
 .PHONY: clean
 clean:
-	rm $(TARGETS) obj/* macros/*
+	rm -f $(TARGETS) obj/* macros/*
 	rmdir obj macros
 
 obj macros:
@@ -28,8 +31,9 @@ objects: $(OBJECTS)
 trivial: $(OBJECTS)
 	$(LINK) \
 	obj/startup obj/main obj/dialogs obj/desk obj/jfen obj/os \
-	obj/initdesk obj/ticons obj/sons obj/dlgdata \
+	obj/initdesk obj/sounds obj/ticons obj/sons obj/dlgdata \
 	keep=$@
+	$(CHTYP) -t s16 $@
 
 obj/%.ROOT: obj/%.A
 
@@ -56,6 +60,9 @@ obj/os.a: src/os.c src/trivial.h
 
 obj/initdesk.a: src/initdesk.c src/initdesk.h
 	$(COMPILE) $(CFLAGS) src/initdesk.c keep=obj/$$
+
+obj/sounds.a: src/sounds.c src/sounds.h src/trivial.h
+	$(COMPILE) $(CFLAGS) src/sounds.c keep=obj/$$
 
 obj/ticons.a: src/ticons.asm src/fond.pak.asm
 	$(ASSEMBLE) src/ticons.asm keep=obj/$$
