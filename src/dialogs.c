@@ -387,9 +387,9 @@ tout cela via le serveur. \r Nos amiti\216s \210 tous, et \r\r \
     MoveTo(20, 90);
     DrawCString("Version 1.02 - 27/12/2026");
     MoveTo(20, 106);
-    DrawCString("Corrections : sauvegarde,");
+    DrawCString("Corrections : sauvegardes,");
     MoveTo(20, 117);
-    DrawCString("r\216ponses, fin de la base");
+    DrawCString("r\216ponses, questions et son");
     DrawIcon((Pointer)&camembertIcon, 0, 10, 10);
     ItemHit = ModalDialog(0L);
     CloseDialog(dlgAbout);
