@@ -20,12 +20,12 @@ OBJECTS = obj/startup.a obj/main.a obj/dialogs.a obj/desk.a \
 	obj/jfen.a obj/os.a obj/initdesk.a obj/sounds.a obj/ticons.a \
 	obj/sons.a obj/dlgdata.a
 
-all : obj macros objects $(TARGETS) $(BASE)
+all : obj macros objects $(TARGETS) $(BASE) musique
 
 # Remove a target whose recipe failed (a failed link still writes its output)
 .DELETE_ON_ERROR:
 
-.PHONY: all objects base clean
+.PHONY: all objects base musique clean
 clean:
 	rm -f $(TARGETS)
 	rm -rf obj macros
@@ -89,6 +89,12 @@ macros/dlgdata.mac: src/dlgdata.asm
 
 obj/dlgdata.a: src/dlgdata.asm macros/dlgdata.mac
 	$(ASSEMBLE) src/dlgdata.asm keep=obj/$$
+
+# Music of the About dialog: git does not keep the IIgs file types
+musique:
+	$(CHTYP) -t 0xBA -a 0x0100 TOOL069
+	$(CHTYP) -t 0x06 -a 0x0000 ABOUT.MJK
+	$(CHTYP) -t 0x06 -a 0x0000 ROCK.WBNK
 
 # Tools used to build the question base
 obj/append obj/merge: obj/%: tools/%.c src/typedefs.h | obj

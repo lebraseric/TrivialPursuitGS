@@ -1,0 +1,4 @@
+# IIgs binary files: never convert line endings
+TOOL069 binary
+*.MJK binary
+*.WBNK binary

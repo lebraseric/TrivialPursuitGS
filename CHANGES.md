@@ -14,7 +14,7 @@ Les parties sauvegardées avec la version 1.01 restent compatibles.
 - Une base de questions illisible est refusée avec un message, et les questions très longues ne débordent plus en mémoire.
 - Le dé respecte le réglage « Son inactif » et revient à son état initial au début d'une nouvelle partie.
 - Un mot plus large que la ligne est coupé au lieu de bloquer l'affichage.
-- La musique du dialogue « A propos » est facultative : s'il manque un fichier nécessaire, le jeu fonctionne sans elle et le message « Tool 069 introuvable » n'apparaît plus. Elle respecte le réglage « Son inactif », et les effets sonores du jeu ne l'abîment plus. Les fichiers nécessaires sont indiqués dans `README.md`.
+- La musique du dialogue « A propos » est facultative : s'il manque un fichier nécessaire, le jeu fonctionne sans elle et le message « Tool 069 introuvable » n'apparaît plus. Elle respecte le réglage « Son inactif », et les effets sonores du jeu ne l'abîment plus. Les fichiers nécessaires sont fournis ; `README.md` indique où les copier.
 
 ### Compilation
 
@@ -48,7 +48,7 @@ Games saved with version 1.01 remain compatible.
 - An unreadable question base is refused with a message, and very long questions no longer overflow in memory.
 - The die respects the sound setting, and is reset when a new game starts.
 - A word wider than the line is split instead of freezing the display.
-- The music in the About dialog is optional: if a file it needs is missing, the game runs without it and the "Tool 069 introuvable" message no longer appears. The music respects the sound setting, and the game's sound effects no longer damage it. The files it needs are listed in `README.md`.
+- The music in the About dialog is optional: if a file it needs is missing, the game runs without it and the "Tool 069 introuvable" message no longer appears. The music respects the sound setting, and the game's sound effects no longer damage it. The files it needs are supplied; `README.md` says where to copy them.
 
 ### Building
 

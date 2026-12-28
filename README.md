@@ -8,7 +8,7 @@ La compilation à partir des sources nécessite un Apple IIgs avec GS/OS 5.0 ou 
 
 Avec GoldenGate, `make all` produit l'application `trivial` et une petite base d'exemple de 60 questions, `bases/genus`, construite à partir des textes du dossier `lots`. Elle suffit pour essayer le jeu ; pour utiliser vos propres questions, placez vos lots et leur fichier `genus.info` dans un dossier `lots.prives`. Pour jouer, copiez `trivial` et le dossier `bases` au même endroit, en conservant les types de fichiers.
 
-Le dialogue « A propos » peut jouer une musique, grâce au Music Juke-box de Stephan Hadinger. Il faut pour cela l'outil `TOOL069` (fourni avec la version 1.01) dans le dossier `System:Tools` du disque de démarrage, et les fichiers `ABOUT.MJK` et `ROCK.WBNK` à côté de `trivial`. Ces deux fichiers ne sont pas fournis ici. Sans eux, le jeu fonctionne normalement, sans musique.
+Le dialogue « A propos » peut jouer une musique, grâce au Music Juke-box de Stephan Hadinger. Pour l'entendre, copiez `TOOL069` dans le dossier `System:Tools` du disque de démarrage, puis `ABOUT.MJK` et `ROCK.WBNK` à côté de `trivial`. Ces fichiers sont fournis ici, et `make all` leur redonne leur type de fichier, que git ne conserve pas. S'il en manque un, le jeu fonctionne normalement, sans musique. `TOOL069` et son en-tête C d'origine, `MJUKE.H`, sont © 1988 Stephan Hadinger.
 
 ## English introduction
 
@@ -20,4 +20,4 @@ Compiling from source requires an Apple IIgs with GS/OS 5.0 or later and ORCA/C 
 
 With GoldenGate, `make all` produces the `trivial` application and a small sample base of 60 questions, `bases/genus`, built from the text files in the `lots` folder. It is enough to try the game; to use your own questions, put your lots and their `genus.info` file in a `lots.prives` folder. To play, copy `trivial` and the `bases` folder to the same place, keeping their file types.
 
-The About dialog can play music, using Stephan Hadinger's Music Juke-box. This requires the `TOOL069` tool (supplied with version 1.01) in the `System:Tools` folder of the startup disk, and the `ABOUT.MJK` and `ROCK.WBNK` files next to `trivial`. Those two files are not supplied here. Without them, the game runs normally, without music.
+The About dialog can play music, using Stephan Hadinger's Music Juke-box. To hear it, copy `TOOL069` to the `System:Tools` folder of the startup disk, and `ABOUT.MJK` and `ROCK.WBNK` next to `trivial`. These files are supplied here, and `make all` restores their file types, which git does not keep. If any of them is missing, the game runs normally, without music. `TOOL069` and its original C header, `MJUKE.H`, are © 1988 Stephan Hadinger.
