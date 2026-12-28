@@ -12,7 +12,7 @@
 #include <memory.h>
 #include "trivial.h"
 #include "sounds.h"
-#include "mjuke.h"
+#include "outil69.h"
 
 /* Memoire son des effets : une zone que la musique n'utilise pas, car elle
    garde sa banque de sons en memoire son pendant toute la partie */

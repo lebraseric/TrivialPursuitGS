@@ -51,7 +51,7 @@ There are no automated tests. Checking behaviour means running `trivial` in an e
 | `src/dialogs.c` | All modal dialogs: question/answer, answer matching, names, scores, instructions, about, open/save |
 | `src/os.c` | Question base access and decoding, saved games |
 | `src/sounds.c` | Sound on/off menu item, sample playback (`FFStartSound`), optional music of the About dialog |
-| `src/mjuke.h` | Calls of the Music Juke-box (Tool069), rebuilt from the 1990 objects |
+| `src/outil69.h` | Calls of the Music Juke-box (Tool069) used by the game: same numbers as the original 1988 `MJUKE.H`, with ANSI prototypes |
 | `src/dlgdata.asm` | Templates for the base info and theme choice dialogs |
 | `src/ticons.asm` | Icons, and the packed board image `fondEcran` (from `fond.pak.asm`) |
 | `src/sons.asm` | Sample data: `clap`, `dice`, `decu`, `yeah` |

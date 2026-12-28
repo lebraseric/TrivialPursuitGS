@@ -3,13 +3,13 @@
  *
  *  Music Juke-box (Tool069), de Stephan Hadinger
  *
- *  L'en-tete MJUKE.H d'origine est perdu : les numeros d'appel viennent des
- *  objets de 1990. Ces appels ne sont surs que si l'outil est charge, voir
- *  OuvreMusique() dans sounds.c.
+ *  Les appels utilises par le jeu, avec les memes numeros que dans l'en-tete
+ *  MJUKE.H d'origine (1988), mais avec des prototypes ANSI. Ces appels ne sont
+ *  surs que si l'outil est charge, voir OuvreMusique() dans sounds.c.
  */
 
-#ifndef MJUKE_H
-#define MJUKE_H
+#ifndef OUTIL69_H
+#define OUTIL69_H
 
 #include <types.h>
 
@@ -23,4 +23,4 @@ extern pascal void MJMount(Pointer chemin, Word prefixe) inline(0x0945, dispatch
 extern pascal void MJPlay(Word musique) inline(0x0A45, dispatcher);
 extern pascal void MJStop(void) inline(0x0D45, dispatcher);
 
-#endif /* MJUKE_H */
+#endif /* OUTIL69_H */
