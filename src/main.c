@@ -109,7 +109,7 @@ main()
     DecompacteFond();
     SetColorTable(0, (**imageHdl).tableCoul[0]);
     Desktop(SetDeskPat, (Long)DessineFond);
-    // MJMount("\p9/ABOUT.MJK", 1);
+    ChargeMusique();
     InitFont();
     Init_Defaut = initBase("9:bases:genus", &InfoRec);
     if (Init_Defaut)

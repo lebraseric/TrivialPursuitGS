@@ -370,7 +370,7 @@ tout cela via le serveur. \r Nos amiti\216s \210 tous, et \r\r \
          TRUE, 0L,
          { &bOkInfo, 0L } };
 
-    // MJPlay(1);
+    JoueMusique();
 
     SetRect(&rInfo,5, 5,295,160);
 
@@ -385,7 +385,7 @@ tout cela via le serveur. \r Nos amiti\216s \210 tous, et \r\r \
     MoveTo(25, 75);
     DrawCString("par Zubrowka et 42-Crew");
     MoveTo(20, 90);
-    DrawCString("Version 1.02 - 27/12/2026");
+    DrawCString("Version 1.02 - 28/12/2026");
     MoveTo(20, 106);
     DrawCString("Corrections : sauvegardes,");
     MoveTo(20, 117);
@@ -400,7 +400,7 @@ tout cela via le serveur. \r Nos amiti\216s \210 tous, et \r\r \
         ItemHit = ModalDialog(0L);
         CloseDialog(dlgInfo);
     }
-    // MJStop();
+    StoppeMusique();
     SetPort(oldPort);
 }
 

@@ -50,7 +50,8 @@ There are no automated tests. Checking behaviour means running `trivial` in an e
 | `src/jfen.c` | Right-hand players window (modeless dialog): names, wedges, die, next player |
 | `src/dialogs.c` | All modal dialogs: question/answer, answer matching, names, scores, instructions, about, open/save |
 | `src/os.c` | Question base access and decoding, saved games |
-| `src/sounds.c` | Sound on/off menu item, sample playback (`FFStartSound`) |
+| `src/sounds.c` | Sound on/off menu item, sample playback (`FFStartSound`), optional music of the About dialog |
+| `src/mjuke.h` | Calls of the Music Juke-box (Tool069), rebuilt from the 1990 objects |
 | `src/dlgdata.asm` | Templates for the base info and theme choice dialogs |
 | `src/ticons.asm` | Icons, and the packed board image `fondEcran` (from `fond.pak.asm`) |
 | `src/sons.asm` | Sample data: `clap`, `dice`, `decu`, `yeah` |
@@ -136,7 +137,8 @@ Source files are pure ASCII. Do not type accented characters into them. There ar
 - Toolbox callbacks are declared `pascal` and wrapped in `#pragma databank 1` / `0`, because the Toolbox does not set the data bank register. A callback that returns a value (the Standard File filters) also needs `#pragma toolparms 1` / `0`, or the result never reaches the stack; it can then no longer be called from C. Toolbox errors are in `_toolErr`.
 - Assembly symbols shared with C need `objcase on`, since C names are case-sensitive.
 - Sound samples are a length word followed by raw 8-bit data. `FFStartSound` works in 256-byte pages, so a partial last page is dropped.
-- `mjuke` (`MJ...`) calls are commented out: that music tool is not part of the build.
+- The About dialog music (`MJ...` calls, Music Juke-box, Tool069) is optional and must stay silent when anything is missing. It needs `TOOL069` in `System:Tools`, and `ABOUT.MJK` and `ROCK.WBNK` next to the application; none of them is in the repository. Go through `OuvreMusique` and the related functions in `sounds.c`, never call `MJ...` directly: the tool calls `SysFailMgr` (fatal) when the Note Synthesizer (Tool025) is missing or memory runs out.
+- `MJStartUp` and `MJShutDown` start and stop the Sound Tool Set themselves. `MJMount` fills the 64 KB of sound RAM with the wave bank for the whole session, so `JoueSon` plays its samples in pages $80-$81, which the music does not use.
 
 ## Reference documentation
 

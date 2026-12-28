@@ -14,11 +14,11 @@
 #include <MEMORY.H>
 #include <INTMATH.H>
 #include <SOUND.H>
-// #include <MJUKE.H>
+
+#include "sounds.h"
 
 
 Word MyID;
-// Word MJStart=0;
 
 static Ref ToolRecRef;
 static Pointer Video = (Pointer)0xc029;
@@ -78,22 +78,13 @@ Word InitTools(Word mode)
    if (TLVersion() >= 0x0300) {
        MyID = MMStartUp();
        ErrorCheck(2);
-    //    LoadOneTool(69, 101);
-    //    if (!_toolErr) {
-    //           MJStart=1;
-    //           MJStartUp(MyID, 0);
-    //    }
-    //    else {
-    //           pgzero = NewHandle(256L,MyID,0xC00C,0L);
-    //           z = *pgzero;
-    //           SoundStartUp((int) z);
-    //           TLTextMountVolume(NullStr, "\pTool 069 introuvable", "\pContinuer", "\p");
-    //    }
-       /* page directe : verrouillee, fixe, alignee, en banc 0 */
-       pgzero = NewHandle(256L,MyID,0xC005,0L);
-       ErrorCheck(4);
-       z = *pgzero;
-       SoundStartUp((int) z);
+       if (!OuvreMusique(MyID)) {
+              /* page directe : verrouillee, fixe, alignee, en banc 0 */
+              pgzero = NewHandle(256L,MyID,0xC005,0L);
+              ErrorCheck(4);
+              z = *pgzero;
+              SoundStartUp((int) z);
+       }
        ToolRecRef = StartUpTools(MyID, 0, (Ref)&toolTable);
        ErrorCheck(3);
        atexit(CloseTools);
@@ -122,9 +113,7 @@ static void CloseTools(void)
 {
    ShutDownTools(0, ToolRecRef);
 
-//    if (MJStart)
-//         MJShutDown();
-//    else
+   if (!FermeMusique())
         SoundShutDown();
 
    MMShutDown(MyID);
