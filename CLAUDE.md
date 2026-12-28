@@ -11,7 +11,7 @@ A French-language Trivial Pursuit game for the Apple IIgs, written in 1989-1990 
 Cross-compile on macOS with [GoldenGate](https://juiced.gs/store/golden-gate/) (`iix` on the PATH, libraries in `/Library/GoldenGate`):
 
 ```sh
-make all      # objects in obj/, generated macros in macros/, application: ./trivial,
+make all      # objects in obj/, generated macros in macros/, application: ./Trivial,
               # question base: bases/genus
 make base     # question base only
 make clean
@@ -24,7 +24,7 @@ Build facts:
 - Every C object depends on all of `src/*.h` in the `Makefile`, because the structs in `typedefs.h` are shared by every module. A new C source file must also be added to `C_OBJECTS`: objects built with different struct layouts link without any error and misbehave at run time.
 - Object names mix `.a` and `.A`; this works because the macOS filesystem is case-insensitive.
 - `obj/startup` must stay first in the link: it holds the initialization segment.
-- The linker produces file type EXE ($B5, an ORCA shell program), so the `Makefile` then runs `iix chtyp -t s16` to make `trivial` a GS/OS application (S16, $B3) that the Finder can launch.
+- The linker produces file type EXE ($B5, an ORCA shell program), so the `Makefile` then runs `iix chtyp -t s16` to make `Trivial` a GS/OS application (S16, $B3) that the Finder can launch.
 - `keep=obj/$` is ORCA syntax (`$` = source base name), written `$$` in the `Makefile`.
 - `MAKE.ORCA` and `TRIVIAL.LNK` are the original native scripts. They use the 1990 disk layout and are out of date (`sounds.c` is missing, for example).
 - `bases/genus` is generated with `append` and `merge` (built in `obj/`) and is not tracked. Edit the lots, never the base. `make clean` leaves it in place.
@@ -39,7 +39,7 @@ iix link obj/merge keep=merge
 
 `annexes/` holds the files supplied with the game: `TOOL069`, the music, `Trivial.Icons` (Finder icons, type $CA) and `MJUKE.H`. The `annexes` target restores their file types, which git does not keep. `ABOUT.MJK` and `ROCK.WBNK` in the project root are ignored copies made by `make`, because the game looks for them next to itself: edit the ones in `annexes/`. `Trivial.Icons` matches files by name, type and aux type, so the music files need aux type $6367.
 
-There are no automated tests. Checking behaviour means running `trivial` in an emulator or on real hardware, with the question base (see below). A successful compile and link is not evidence that the UI works.
+There are no automated tests. Checking behaviour means running `Trivial` in an emulator or on real hardware, with the question base (see below). A successful compile and link is not evidence that the UI works.
 
 ## Source layout
 

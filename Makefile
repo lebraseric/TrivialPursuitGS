@@ -1,4 +1,4 @@
-TARGETS = trivial
+TARGETS = Trivial
 
 # Question base, built from the lots: the game opens it as 9:bases:genus
 BASE = bases/genus
@@ -38,7 +38,7 @@ obj macros:
 
 objects: $(OBJECTS)
 
-trivial: $(OBJECTS)
+Trivial: $(OBJECTS)
 	$(LINK) \
 	obj/startup obj/main obj/dialogs obj/desk obj/jfen obj/os \
 	obj/initdesk obj/sounds obj/ticons obj/sons obj/dlgdata \
