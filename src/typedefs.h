@@ -66,7 +66,13 @@ typedef struct {
    Word version;
    Word nbQuest;
    char theme[6][30];
+   /* absents des bases creees avant la version 1.03 : 0 par defaut */
+   Word langue;                 /* FRANCAIS ou ANGLAIS, de textes.h */
+   Word codage;                 /* tables de codage des textes : CODAGE */
 } tInfoRec;
+
+#define TAILLE_INFO_1 214       /* en-tete sans les champs langue et codage */
+#define CODAGE        0         /* tables de litc() dans os.c, de code() dans append.c */
 
 typedef struct {
    Word length;

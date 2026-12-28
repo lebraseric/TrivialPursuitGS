@@ -9,6 +9,9 @@ merge
 /ABOUT.MJK
 /ROCK.WBNK
 
+# Preferences, written by the game next to itself
+/Trivial.Prefs
+
 # Archive and disk images for the releases
 /dist/
 

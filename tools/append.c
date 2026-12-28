@@ -35,8 +35,8 @@ Versions :
 #define LBUFF 256
 
 /* Taille maximale de l'index : dans la base, la position du premier texte
-   (index + 218 octets d'en-tete) tient sur 16 bits */
-#define LINDMAX (65535L - 218)
+   (index + 222 octets d'en-tete) tient sur 16 bits */
+#define LINDMAX (65535L - 222)
 
 char index[16], data[16];
 FILE *flot, *findex, *fdata;

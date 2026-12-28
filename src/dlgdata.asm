@@ -39,83 +39,54 @@ BColor11       dc    i'$0000'
                dc    i'$000F'
 
 
+infosTitre     entry
 Item167        dc    i'67'
                dc    i'5,84,17,179'
                dc    i'$8016'
-               dc    i4'TTitle167'
-               dc    i'TTEnd167-TTitle167'
+               dc    i4'0'
+               dc    i'0'
                dc    i'0'
                dc    i4'0'
-TTitle167      anop
-               dc    h'01',c'C',i'$0000'
-               dc    h'01',c'B',i'$000F'
-               dc    h'01',c'J',i'$0001'
-               dc    h'01',c'S',i'$0001'
-               dc    c'Infos Base'
-               dc    h'01',c'S',i'$0000'
-TTEnd167       dc    i'0'
 
 
+infosNom       entry
 Item168        dc    i'68'
-               dc    i'22,21,34,55'
+               dc    i'22,21,34,61'
                dc    i'$8016'
-               dc    i4'TTitle168'
-               dc    i'TTEnd168-TTitle168'
+               dc    i4'0'
+               dc    i'0'
                dc    i'0'
                dc    i4'0'
-TTitle168      anop
-               dc    h'01',c'C',i'$0000'
-               dc    h'01',c'B',i'$000F'
-               dc    h'01',c'J',i'$0000'
-               dc    c'Nom :'
-TTEnd168       dc    i'0'
 
 
+infosVersion   entry
 Item169        dc    i'69'
                dc    i'35,21,47,84'
                dc    i'$8016'
-               dc    i4'TTitle169'
-               dc    i'TTEnd169-TTitle169'
+               dc    i4'0'
+               dc    i'0'
                dc    i'0'
                dc    i4'0'
-TTitle169      anop
-               dc    h'01',c'C',i'$0000'
-               dc    h'01',c'B',i'$000F'
-               dc    h'01',c'J',i'$0000'
-               dc    c'Version :'
-TTEnd169       dc    i'0'
 
 
+infosNombre    entry
 Item170        dc    i'70'
                dc    i'48,21,60,171'
                dc    i'$8016'
-               dc    i4'TTitle170'
-               dc    i'TTEnd170-TTitle170'
+               dc    i4'0'
+               dc    i'0'
                dc    i'0'
                dc    i4'0'
-TTitle170      anop
-               dc    h'01',c'C',i'$0000'
-               dc    h'01',c'B',i'$000F'
-               dc    h'01',c'J',i'$0000'
-               dc    c'Nombre de questions :'
-TTEnd170       dc    i'0'
 
 
+infosThemes    entry
 Item171        dc    i'71'
                dc    i'65,8,77,103'
                dc    i'$8016'
-               dc    i4'TTitle171'
-               dc    i'TTEnd171-TTitle171'
+               dc    i4'0'
+               dc    i'0'
                dc    i'0'
                dc    i4'0'
-TTitle171      anop
-               dc    h'01',c'C',i'$0000'
-               dc    h'01',c'B',i'$000F'
-               dc    h'01',c'J',i'$0000'
-               dc    h'01',c'S',i'$0002'
-               dc    c'Th',h'8F',c'mes :'
-               dc    h'01',c'S',i'$0000'
-TTEnd171       dc    i'0'
 
                end
 
@@ -228,18 +199,13 @@ BColor26       dc    i'$0000'
                dc    i'$000F'
 
 
+themeTitre     entry
 Item267        dc    i'67'
                dc    i'6,7,18,157'
                dc    i'$8016'
-               dc    i4'TTitle267'
-               dc    i'TTEnd267-TTitle267'
+               dc    i4'0'
+               dc    i'0'
                dc    i'0'
                dc    i4'0'
-TTitle267      anop
-               dc    h'01',c'C',i'$0000'
-               dc    h'01',c'B',i'$000F'
-               dc    h'01',c'J',i'$0000'
-               dc    c'Choisissez un th',h'8F',c'me :'
-TTEnd267       dc    i'0'
 
                end

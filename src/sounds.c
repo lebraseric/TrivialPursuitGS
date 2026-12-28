@@ -12,6 +12,7 @@
 #include <memory.h>
 #include "trivial.h"
 #include "sounds.h"
+#include "textes.h"
 #include "outil69.h"
 
 /* Memoire son des effets : une zone que la musique n'utilise pas, car elle
@@ -26,11 +27,11 @@ void DoActiveSon(void)
 {
          if (sonActif) {
                 sonActif=FALSE;
-                SetMItemName(titreInactif, 278);
+                SetMItemName(TXT(T_SON_INACTIF), 278);
          }
          else {
                 sonActif=TRUE;
-                SetMItemName(titreActif, 278);
+                SetMItemName(TXT(T_SON_ACTIF), 278);
         }
 }
 

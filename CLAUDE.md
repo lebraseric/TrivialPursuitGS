@@ -4,7 +4,7 @@ Guidance for Claude Code (claude.ai/code) when working in this repository.
 
 ## What this is
 
-A French-language Trivial Pursuit game for the Apple IIgs, written in 1989-1990 in ORCA/C and ORCA/M (65816) assembly, and since updated to build with ORCA/C 2.2 and ORCA/M 2.1. It is a GS/OS desktop application running in 320-mode Super Hi-Res, driven by the IIgs Toolbox (System 5.0 or later). UI text, identifiers and comments are in French: keep new ones French too.
+A Trivial Pursuit game in French and English for the Apple IIgs, written in 1989-1990 in ORCA/C and ORCA/M (65816) assembly, and since updated to build with ORCA/C 2.2 and ORCA/M 2.1. It is a GS/OS desktop application running in 320-mode Super Hi-Res, driven by the IIgs Toolbox (System 5.0 or later). UI text, identifiers and comments are in French: keep new ones French too.
 
 ## Building
 
@@ -12,8 +12,8 @@ Cross-compile on macOS with [GoldenGate](https://juiced.gs/store/golden-gate/) (
 
 ```sh
 make all      # objects in obj/, generated macros in macros/, application: ./Trivial,
-              # question base: bases/genus
-make base     # question base only
+              # question bases: bases/genus (French), bases/genus.en (English)
+make base     # question bases only
 make clean
 ```
 
@@ -27,8 +27,8 @@ Build facts:
 - The linker produces file type EXE ($B5, an ORCA shell program), so the `Makefile` then runs `iix chtyp -t s16` to make `Trivial` a GS/OS application (S16, $B3) that the Finder can launch.
 - `keep=obj/$` is ORCA syntax (`$` = source base name), written `$$` in the `Makefile`.
 - `MAKE.ORCA` and `TRIVIAL.LNK` are the original native scripts. They use the 1990 disk layout and are out of date (`sounds.c` is missing, for example).
-- `bases/genus` is generated with `append` and `merge` (built in `obj/`) and is not tracked. Edit the lots, never the base. `make clean` leaves it in place.
-- The lots come from `lots.prives/` when it exists, otherwise from `lots/`, a sample of 60 questions. **Never commit or publish `lots.prives/` or `bases/`**: they hold the original questions, which must stay out of this public repository.
+- `bases/genus` and `bases/genus.en` are generated with `append` and `merge` (built in `obj/`) and are not tracked. Edit the lots, never the bases. `make clean` leaves them in place.
+- The French lots come from `lots.prives/` when it holds any, otherwise from `lots/`, a sample of 60 questions. The English ones come from `lots.prives/en/`, otherwise from `lots/en/`, another 60 questions. **Never commit or publish `lots.prives/` or `bases/`**: they hold the original questions, which must stay out of this public repository.
 - `dist/` (ignored) holds the release files. Build them from a fresh clone, so that they contain the sample base and not the private one. The bootable image (`-boot.po`) adds a minimal System 6.0.1 and the fonts the game loads (Geneva 10 and 12, Venice 12 and 14, Times 9); the game is named `Trivial.SYS16` there so that GS/OS starts it. Publish clean builds, not copies that an emulator has opened: it writes to them.
 
 `make` builds `append` and `merge` in `obj/` for the question base. `control` and `corrige` have no make target. Each tool is a single file:
@@ -52,10 +52,11 @@ There are no automated tests. Checking behaviour means running `Trivial` in an e
 | `src/desk.c` | The board: `cases[]` graph, legal moves, clicks on squares, turn outcome, drawing the desktop |
 | `src/jfen.c` | Right-hand players window (modeless dialog): names, wedges, die, next player |
 | `src/dialogs.c` | All modal dialogs: question/answer, answer matching, names, scores, instructions, about, open/save |
-| `src/os.c` | Question base access and decoding, saved games |
+| `src/os.c` | Question base access and decoding, saved games, preferences |
 | `src/sounds.c` | Sound on/off menu item, sample playback (`FFStartSound`), optional music of the About dialog |
+| `src/textes.c`, `src/textes.h` | All the interface text, one table per language (French and English), read with `TXT(T_...)` |
 | `src/outil69.h` | Calls of the Music Juke-box (Tool069) used by the game: same numbers as the original 1988 `MJUKE.H`, with ANSI prototypes |
-| `src/dlgdata.asm` | Templates for the base info and theme choice dialogs |
+| `src/dlgdata.asm` | Templates for the base info and theme choice dialogs, without their text |
 | `src/ticons.asm` | Icons, and the packed board image `fondEcran` (from `fond.pak.asm`) |
 | `src/sons.asm` | Sample data: `clap`, `dice`, `decu`, `yeah` |
 | `src/typedefs.h`, `src/trivial.h` | Shared types and constants; `extern` declarations for globals and assembly data |
@@ -65,7 +66,7 @@ There are no automated tests. Checking behaviour means running `Trivial` in an e
 
 ## How the game works
 
-**Startup** (`main`): start tools → menus → `DecompacteFond` unpacks the board into `imageHdl` → `DessineFond` is installed as the desktop drawing routine → open the question base → players window → event loop.
+**Startup** (`main`): choose the language → start tools → menus → `DecompacteFond` unpacks the board into `imageHdl` → `DessineFond` is installed as the desktop drawing routine → open the question base → players window → event loop.
 
 **The board is the desktop, not a window.** `DessineFond` is called back by the Window Manager and redraws the board, the current player's face and the candidate squares from the global state. To update the board, change the state and call `RedessineFond()`. It is a Toolbox callback, so it sets the data bank register itself (`phb/phk/plb` ... `plb`); keep that.
 
@@ -93,7 +94,7 @@ There are no automated tests. Checking behaviour means running `Trivial` in an e
 - `pJeu.de` is 0-5 for faces 1-6; 6 means "click to roll".
 - `pJeu.diff` is 1-3 (questions up to that level) or 4 (level 3 only).
 - Player checkboxes are dialog items 1-6 for players 0-5.
-- Menu item IDs (256-262, 270-278) are embedded in the `Menus[]` strings and repeated in `ExecMenu`, `DoSetDiff`, `Coche` and `sounds.c`.
+- Menu item IDs (256-262, 270-279) are embedded in the `T_MENU_...` strings of `textes.c` and repeated in `ExecMenu`, `DoSetDiff`, `Coche` and `sounds.c`.
 
 ## Data files
 
@@ -101,9 +102,11 @@ Integers are little-endian. Structs are written to disk as they are in memory, s
 
 **Saved game**: type $F6, aux type $6367. A version word (`VERSION`, $0100), then `PJeu`.
 
-**Question base**: type $F5, aux type $6367. The open dialog lists only that type. `tools/merge.c` sets it, but transferred files often lose it: restore it with `iix chtyp -t 0xF5 -a 0x6367 <base>`. Opened at `9:bases:genus`, that is `bases/genus` next to the application; if that fails, the user is asked to locate one. `make` builds it from the lots.
+**Preferences**: `@:Trivial.Prefs`, type $5A, aux type $6367, next to the application (or in the user's folder on a server). A version word ($0100), then the language word (0 French, 1 English). It is only written when the user switches language; a missing, damaged or read-only file is ignored silently.
 
-1. Word: size of `tInfoRec` (214), then the `tInfoRec`.
+**Question base**: type $F5, aux type $6367. The open dialog lists only that type. `tools/merge.c` sets it, but transferred files often lose it: restore it with `iix chtyp -t 0xF5 -a 0x6367 <base>`. Opened at `9:bases:genus` or `9:bases:genus.en`, that is `bases/` next to the application; if that fails, the user is asked to locate one. `make` builds it from the lots.
+
+1. Word: size of `tInfoRec` (218), then the `tInfoRec`. Bases made before 1.03 have 214 bytes, without the last two words: `langue` (0 French, 1 English) and `codage` (coding tables, 0). Every version of the game skips the header by its size, so fields can be added at the end; `initBase` reads the missing ones as 0 and refuses an unknown `codage`.
 2. Word: offset of the first question text.
 3. Index, 7 bytes per question: `typeQuest` byte, card number word, text offset long. In `typeQuest`, bits 0-2 are the theme (1-6) and bits 3-5 the difficulty (1-3). Bit 7 means "already asked" and is only set in memory.
 4. Per question: length word, then question and answer packed as 5-bit codes.
@@ -121,23 +124,39 @@ Réponse
 
 1. `corrige -t lot > sorted`: sort by card, then theme.
 2. `control lot`: check sequence and values, print statistics.
-3. `append base lot`: encode and append to `base.ind` and `base.data`. The whole lot is checked first: a character that the packing cannot encode (such as `/`), a line over 254 characters or a missing answer stops it with the line number, and the base is left untouched. A base holds at most 9331 questions.
-4. `merge base`: combine `base.info`, `base.ind` and `base.data` into `base`. The `#:` count in `base.info` must match the index.
+3. `append base lot`: encode and append to `base.ind` and `base.data`. The whole lot is checked first: a character that the packing cannot encode (such as `/`), a line over 254 characters or a missing answer stops it with the line number, and the base is left untouched. A base holds at most 9330 questions.
+4. `merge base`: combine `base.info`, `base.ind` and `base.data` into `base`. The `#:` count in `base.info` must match the index. A line `L:EN` marks an English base (`L:FR`, or no line, a French one).
 
-In question text, `<` toggles italics and `"` becomes French guillemets when drawn (`Ecrit`).
+In question text, `<` toggles italics and `"` becomes « » or “ ” when drawn (`Ecrit`), depending on the language of the base, not of the interface.
+
+## Interface text
+
+- `LangueInitiale` (`main.c`) chooses the language: the one saved in `Trivial.Prefs`, else French if the Control Panel display language or keyboard layout is French, else English. It runs before `InitTools`, so that start-up errors are in the right language too.
+- The question base follows the language: `cheminBase[]` in `main.c`. In English without `genus.en`, the game uses the French base; in French without `genus`, it asks the user. `DoLangue` switches base too, unless the user located the current one by hand.
+- The last item of the Game menu (279) names the *other* language. `DoLangue` switches: it rebuilds the menus, so any menu state (tick mark, sound item, Edit enabled) must be restored there or in `PlaceMenus`. Dialogs read `TXT()` when they open and need nothing.
+- Never write interface text in the other modules: add a number to the `enum` in `textes.h` and the string to each table of `textes.c`, then use `TXT(number)`. Only the game's name, the OK buttons and file paths stay in the code. Theme names come from the question base.
+- Each string keeps the format its comment states: C string, Pascal string (`"\p..."`), `sprintf` format, or styled text ended by `\33`.
+- Dialog templates hold `NIL` instead of their text: call `PoseTexte(&item, number)` before `GetNewModalDialog`. It also sets the length that styled text (`longStatText2`) needs.
+- In alerts, write the button titles (`/^Oui/Non/Annuler`) instead of the standard ones (`#0` to `#6`), which are in the language of the system. A message containing `/`, such as a web address, needs another separator: `90|...|^OK`.
+- For the same reason, call `DemandeOuvrir` and `DemandeSauver` rather than `SFGetFile` and `SFPutFile`: they give Standard File a template with our own titles. Its "Available disks:" line and its own alerts (file already exists...) stay in the language of the system.
+- The English text uses American spelling and the terms of the English game: "wedge", "category headquarters", "category".
+- `T_INSTR_1` to `T_INSTR_9` must stay consecutive: `InstrPage` adds the page number. A page holds 10 lines, blank ones included: more runs under the buttons. Pages quote menu items and buttons, so change them together.
+- For a release, update `T_VERSION` and `T_NOUVEAUTES_1` and `_2` (About dialog) in both languages, and `CHANGES.md`.
 
 ## Character encodings
 
 Source files are pure ASCII. Do not type accented characters into them. There are two conventions:
 
 - **Strings drawn by QuickDraw or the Toolbox**: Mac OS Roman octal escapes, such as `\216` é, `\217` è, `\210` à, `\220` ê, `\235` ù, `\215` ç.
-- **Text-mode output, `tools/` and question lots**: French ISO 646, where `{` is é, `}` is è, `@` is à, `|` is ù, `\` is ç and `[` is °. In lots, `^` and `~` before a vowel give a circumflex and a diaeresis.
+- **Text-mode output (including the start-up and system error messages in `textes.c`), `tools/` and question lots**: French ISO 646, where `{` is é, `}` is è, `@` is à, `|` is ù, `\` is ç and `[` is °. In lots, `^` and `~` before a vowel give a circumflex and a diaeresis.
 
 ## ORCA/C and Toolbox notes
 
 - `"\p..."` is a Pascal string (length byte first). Player names in `pJeu` are Pascal strings; theme names and decoded questions are C strings.
-- In `LETextBox2` and `AlertWindow` strings, `\1` starts a style command: `\1S` style, `\1J` justification, `\1C` colour, each followed by a word. Instruction pages end with `\33`.
+- In `LETextBox2` and `AlertWindow` strings, `\1` starts a style command: `\1S` style, `\1J` justification, `\1C` colour, each followed by a word. Styled texts in `textes.c` end with `\33`.
 - Toolbox callbacks are declared `pascal` and wrapped in `#pragma databank 1` / `0`, because the Toolbox does not set the data bank register. A callback that returns a value (the Standard File filters) also needs `#pragma toolparms 1` / `0`, or the result never reaches the stack; it can then no longer be called from C. Toolbox errors are in `_toolErr`.
+- Data of the assembly modules (`fondEcran`, icons, sounds, templates) is in other load segments, so possibly in another bank. From C, only take its address (`&fondEcran`) and read it through a pointer: `fondEcran.length` compiles to a 16-bit address in the bank of the program, and works or not depending on where the segments are loaded.
+- The main load segment (all the C code and the texts) must stay under 64 KB. It is about 61,700 bytes with two languages, so about 4 KB are left.
 - Assembly symbols shared with C need `objcase on`, since C names are case-sensitive.
 - Sound samples are a length word followed by raw 8-bit data. `FFStartSound` works in 256-byte pages, so a partial last page is dropped.
 - The About dialog music (`MJ...` calls, Music Juke-box, Tool069) is optional and must stay silent when anything is missing. It needs `TOOL069` in `System:Tools`, and `ABOUT.MJK` and `ROCK.WBNK` next to the application. All three are in `annexes/`. `MJUKE.H`, also there, is the original 1988 header, kept for reference and not used. ORCA/C looks in the project root before `src/`: never put a header in the root with the name of one in `src/`. Go through `OuvreMusique` and the related functions in `sounds.c`, never call `MJ...` directly: the tool calls `SysFailMgr` (fatal) when the Note Synthesizer (Tool025) is missing or memory runs out.

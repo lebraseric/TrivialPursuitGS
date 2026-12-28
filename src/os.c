@@ -19,6 +19,7 @@
 /*  Headers Toolbox  */
 
 #include "os.h"
+#include "textes.h"
 
 #include <window.h>
 #include <gsos.h>
@@ -27,9 +28,6 @@
 
 
 #define LTEXTE  1024    /* question et reponse codees, comme dans append.c */
-
-#define ERR_OUVRIR "33/Erreur disque $*0 : impossible d'ouvrir la partie./^#0"
-#define ERR_SAUVER "33/Erreur disque $*0 : la partie n'est pas sauv\216e./^#0"
 
 
 /*  Variables statiques  */
@@ -53,31 +51,40 @@ static void litchamps(register char *);
 static char litc(void);
 static char nextc(void);
 
-/* Ouvre une base de questions. Retourne 0, ou un code d'erreur non nul */
+/* Ouvre une base de questions, puis ferme celle qui etait ouverte. Retourne 0, ou
+   un code d'erreur non nul : la base ouverte et infoRec sont alors inchanges */
 int initBase(char *cheminBase, tInfoRec *infoRec)
 {
+   FILE *f;
+   struct _index *ind = NULL;
+   tInfoRec info;
    word l, debut;
 
-   if (!(fbase = fopen(cheminBase, "rb"))) return errno ? errno : -1;
-   index = NULL;
-   if (fread((char *)&l, sizeof(l), 1, fbase) == 1
-       && l >= sizeof(tInfoRec)
-       && fread((char *)infoRec, sizeof(tInfoRec), 1, fbase) == 1
-       && infoRec->nbQuest
-       && !fseek(fbase, (long)l + 2, 0)
-       && fread((char *)&debut, sizeof(debut), 1, fbase) == 1
+   if (!(f = fopen(cheminBase, "rb"))) return errno ? errno : -1;
+   memset(&info, 0, sizeof(info));      /* une ancienne base a un en-tete plus court */
+   if (fread((char *)&l, sizeof(l), 1, f) == 1
+       && l >= TAILLE_INFO_1
+       && fread((char *)&info, l < sizeof(info) ? l : sizeof(info), 1, f) == 1
+       && info.codage == CODAGE
+       && info.nbQuest
+       && !fseek(f, (long)l + 2, 0)
+       && fread((char *)&debut, sizeof(debut), 1, f) == 1
        /* l'index doit tenir entre l'en-tete et la premiere question */
-       && debut >= 4L + l + (long)infoRec->nbQuest * sizeof(struct _index)
-       && (index = (struct _index *)malloc(debut))
-       && fread((char *)index, sizeof(struct _index), infoRec->nbQuest, fbase)
-              == infoRec->nbQuest)
+       && debut >= 4L + l + (long)info.nbQuest * sizeof(struct _index)
+       && (ind = (struct _index *)malloc(debut))
+       && fread((char *)ind, sizeof(struct _index), info.nbQuest, f)
+              == info.nbQuest)
    {
-       nmax = n = infoRec->nbQuest;
+       fermeBase();
+       fbase = f;
+       index = ind;
+       *infoRec = info;
+       nmax = n = info.nbQuest;
        baseOuverte = TRUE;
        return 0;
    }
-   if (index) free(index);
-   fclose(fbase);
+   if (ind) free(ind);
+   fclose(f);
    return -1;
 }
 
@@ -156,7 +163,7 @@ Boolean Ouvrir(void)
 
     Open(&openDCB);
     if (erreurDisque = _toolErr) {
-        ErreurDisque(ERR_OUVRIR);
+        ErreurDisque(TXT(T_ERR_OUVRIR));
         return FALSE;
     }
     IODCB.refNum = closeDCB.refNum = openDCB.refNum;
@@ -164,14 +171,13 @@ Boolean Ouvrir(void)
     if (correct && version > VERSION) {
         Close(&closeDCB);
         sprintf(verStr, "%.1d.%.1d", version / 256, version & 0x00ff);
-        AlertWindow(0, (Pointer)&toVerStr,
-                (Ref)"33/Jeu sauvegard\216 avec Trivial Pursuit version *0./^#6");
+        AlertWindow(0, (Pointer)&toVerStr, (Ref)TXT(T_ERR_VERSION));
         return FALSE;
     }
     correct = correct && Transfert(FALSE, &lu, sizeof(lu));
     Close(&closeDCB);
     if (!correct) {
-        ErreurDisque(ERR_OUVRIR);
+        ErreurDisque(TXT(T_ERR_OUVRIR));
         return FALSE;
     }
     pJeu = lu;
@@ -192,7 +198,7 @@ Boolean Enregistrer(void)
         erreurDisque = _toolErr;
     }
     if (erreurDisque) {
-        ErreurDisque(ERR_SAUVER);
+        ErreurDisque(TXT(T_ERR_SAUVER));
         return FALSE;
     }
     IODCB.refNum = closeDCB.refNum = openDCB.refNum;
@@ -204,11 +210,61 @@ Boolean Enregistrer(void)
         correct = FALSE;
     }
     if (!correct) {
-        ErreurDisque(ERR_SAUVER);
+        ErreurDisque(TXT(T_ERR_SAUVER));
         return FALSE;
     }
     jeu.action = FALSE;
     return TRUE;
+}
+
+/* Preferences. GS/OS donne a @ le dossier de l'application ou, si elle est sur
+   un serveur, celui de l'utilisateur. Sans ce fichier, ou s'il est impossible de
+   l'ecrire, le jeu fonctionne normalement : rien n'est signale */
+
+#define VERSION_PREFS 0x0100
+
+static GSString32 cheminPrefs = { 15, "@:Trivial.Prefs" };
+static struct {
+    Word version;
+    Word langue;
+} prefs;
+
+/* Ouvre les preferences, puis lit ou ecrit prefs. FALSE en cas d'echec */
+static Boolean AccesPrefs(Boolean ecriture)
+{
+    static OpenRec ouvre = { 3 };
+    static RefNumRec ferme = { 1 };
+    Boolean correct;
+
+    ouvre.pathname = (GSString255Ptr)&cheminPrefs;
+    ouvre.requestAccess = ecriture ? writeEnable : readEnable;
+    Open(&ouvre);
+    if (_toolErr)
+        return FALSE;
+    IODCB.refNum = ferme.refNum = ouvre.refNum;
+    correct = Transfert(ecriture, &prefs, sizeof(prefs));
+    Close(&ferme);
+    return correct;
+}
+
+/* Lit la langue choisie par l'utilisateur. FALSE s'il n'a rien choisi */
+Boolean LirePrefs(Word *langue)
+{
+    if (!AccesPrefs(FALSE) || prefs.version != VERSION_PREFS
+        || prefs.langue >= NB_LANGUES)
+        return FALSE;
+    *langue = prefs.langue;
+    return TRUE;
+}
+
+void EcrirePrefs(Word langue)
+{
+    static CreateRec cree = { 5, (GSString255Ptr)&cheminPrefs, 0xc3, 0x5A, 0x6367 };
+
+    prefs.version = VERSION_PREFS;
+    prefs.langue = langue;
+    Create(&cree);              /* erreur normale si le fichier existe */
+    AccesPrefs(TRUE);
 }
 
 int fermeBase(void)

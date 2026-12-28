@@ -44,6 +44,8 @@ extern QDIconRecord camembertIcon;
 
 extern DialogTemplate infosTemp;
 extern DialogTemplate themeTemp;
+extern ItemTemplate infosTitre, infosNom, infosVersion, infosNombre, infosThemes;
+extern ItemTemplate themeTitre;
 extern StringPtr themeBut1,themeBut2,themeBut3,themeBut4,themeBut5,themeBut6;
 
 
@@ -57,8 +59,6 @@ extern DataBlock decu;
 
 // Globals
 
-extern char titreActif[];
-extern char titreInactif[];
 extern Boolean sonActif;
 extern WmTaskRec tache;
 extern tInfoRec InfoRec;

@@ -2,6 +2,27 @@
 
 *English version below.*
 
+## 1.03 (28/12/2026)
+
+Les parties sauvegardées et les bases de questions des versions précédentes restent compatibles.
+
+### Jeu
+
+- Le jeu est en français et en anglais. Au premier lancement, il choisit le français si le tableau de bord de l'Apple IIgs est réglé en français (langue d'affichage ou clavier), l'anglais sinon.
+- Le dernier article du menu Jeu change de langue à tout moment, même en cours de partie. Ce choix est retenu dans le fichier `Trivial.Prefs`.
+- Les questions suivent la langue du jeu : `bases/genus` en français, `bases/genus.en` en anglais. Sans base anglaise, le jeu en anglais utilise la base française.
+- Les boutons des dialogues d'ouverture, de sauvegarde et d'alerte sont dans la langue du jeu, et non plus dans celle du système.
+- Les guillemets des questions suivent la langue de la base : « » en français, “ ” en anglais.
+- Une réponse contenant un ü est comparée comme avec un u.
+- Le plateau pouvait s'afficher en noir, selon l'endroit où le jeu était chargé en mémoire.
+- L'article « Edition... » du menu Questions s'appelle maintenant « Participer... ».
+- Instructions : les noms des menus et des boutons sont ceux de l'écran, et la page 5 indique dans quel cas le joueur juge lui-même sa réponse.
+
+### Création de bases
+
+- `make all` construit aussi une base d'exemple de 60 questions en anglais, à partir du dossier `lots/en`.
+- L'en-tête des bases indique leur langue et le codage de leurs textes. Pour une base en anglais, ajoutez la ligne `L:EN` au fichier `.info` lu par `merge`.
+
 ## 1.02 (28/12/2026)
 
 Les parties sauvegardées avec la version 1.01 restent compatibles.
@@ -36,6 +57,27 @@ Première version publiée, en logiciel gratuit.
 ---
 
 # Release history
+
+## 1.03 (28 December 2026)
+
+Saved games and question bases from earlier versions remain compatible.
+
+### Game
+
+- The game is in French and English. The first time it runs, it chooses French if the Apple IIgs Control Panel is set to French (display language or keyboard layout), and English otherwise.
+- The last item of the Game menu changes the language at any time, even during a game. This choice is remembered in the `Trivial.Prefs` file.
+- The questions follow the language of the game: `bases/genus` in French, `bases/genus.en` in English. Without an English base, the game in English uses the French one.
+- The buttons of the open, save and alert dialogs are in the language of the game, no longer in that of the system.
+- Quotation marks in questions follow the language of the base: « » in French, “ ” in English.
+- An answer containing ü is compared as if it had a plain u.
+- The board could appear black, depending on where the game was loaded in memory.
+- In French, the "Edition..." item of the Questions menu is now called "Participer...".
+- French instructions: the names of the menus and buttons match the screen, and page 5 says when players judge their own answer.
+
+### Building question bases
+
+- `make all` also builds a sample base of 60 questions in English, from the `lots/en` folder.
+- The header of a base gives its language and the coding of its texts. For a base in English, add the line `L:EN` to the `.info` file read by `merge`.
 
 ## 1.02 (28 December 2026)
 

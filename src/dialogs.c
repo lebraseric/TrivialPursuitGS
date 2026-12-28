@@ -12,6 +12,7 @@
 #include "os.h"
 #include "jfen.h"
 #include "initdesk.h"
+#include "textes.h"
 
 
 /*  Headers C standards  */
@@ -40,6 +41,7 @@
 static pascal int filterBase(long);
 static pascal int filterOuvrir(long);
 static Word PageLen(char *pg);
+static void PoseTexte(ItemTemplate *item, Word texte);
 static void InstrPage(int npage);
 static Word Compare(char *qRep, char *jRep);
 static void Majuscule(char *dest, char *chaine);
@@ -79,20 +81,91 @@ static pascal int filterOuvrir(long Dir)
 #pragma toolparms 0
 #pragma databank 0
 
+/* Dialogues de fichiers. Standard File accepte un modele : celui-ci reprend le
+   modele standard du systeme 6.0.1 en mode 320, avec nos textes et des boutons un
+   peu plus larges pour sauver. L'ordre et les numeros des elements sont imposes ;
+   ceux sans texte sont geres par le systeme */
+
+static void DemandeOuvrir(Word invite, WordProcPtr filtre, SFReplyRec *choix)
+{
+    static ItemTemplate items[] = {
+        { 1, { 61, 160, 73, 255 }, buttonItem, NIL, 0, 0, NIL },
+        { 2, { 79, 160, 91, 255 }, buttonItem, NIL, 0, 0, NIL },
+        { 3, { 25, 160, 37, 255 }, buttonItem, NIL, 0, 0, NIL },
+        { 4, { 97, 160, 109, 255 }, buttonItem, NIL, 0, 0, NIL },
+        { 5, { 0, 0, 0, 0 }, userItem+itemDisable, NIL, 0, 0, NIL },
+        { 6, { 12, 6, 24, 256 }, userItem, NIL, 0, 0, NIL },
+        { 7, { 25, 5, 107, 140 }, userItem+itemDisable, NIL, 0, 0, NIL },
+        { 8, { 3, 5, 12, 255 }, statText+itemDisable, NIL, 0, 0, NIL }
+    };
+    static DialogTemplate modele = {
+        { 0, 0, 114, 260 },
+        TRUE,
+        0L, {
+            &items[0], &items[1], &items[2], &items[3],
+            &items[4], &items[5], &items[6], &items[7],
+            NIL
+        }
+    };
+
+    PoseTexte(&items[0], T_B_OUVRIR);
+    PoseTexte(&items[1], T_B_FERMER);
+    PoseTexte(&items[2], T_B_DISQUES);
+    PoseTexte(&items[3], T_B_ANNULER);
+    SFPGetFile(30, 45, TXT(invite), filtre, NIL, (Pointer)&modele, NIL, choix);
+}
+
+static void DemandeSauver(Word invite, Word nom, SFReplyRec *choix)
+{
+    static ItemTemplate items[] = {
+        { 1, { 93, 165, 105, 273 }, buttonItem, NIL, 0, 0, NIL },
+        { 2, { 54, 165, 66, 273 }, buttonItem, NIL, 0, 0, NIL },
+        { 3, { 72, 165, 84, 273 }, buttonItem, NIL, 0, 0, NIL },
+        { 4, { 15, 165, 27, 273 }, buttonItem, NIL, 0, 0, NIL },
+        { 5, { 111, 165, 123, 273 }, buttonItem, NIL, 0, 0, NIL },
+        { 6, { 0, 0, 0, 0 }, userItem, NIL, 0, 0, NIL },
+        { 7, { 0, 10, 12, 265 }, userItem, NIL, 0, 0, NIL },
+        { 8, { 26, 10, 88, 145 }, userItem+itemDisable, NIL, 0, 0, NIL },
+        { 9, { 88, 10, 100, 170 }, statText+itemDisable, NIL, 0, 0, NIL },
+        { 10, { 100, 10, 118, 157 }, editLine+itemDisable, NIL, 32, 0, NIL },
+        { 11, { 12, 10, 22, 160 }, statText+itemDisable, NIL, 0, 0, NIL },
+        { 12, { 33, 165, 45, 273 }, buttonItem, NIL, 0, 0, NIL }
+    };
+    static DialogTemplate modele = {
+        { 0, 0, 128, 278 },
+        TRUE,
+        0L, {
+            &items[0], &items[1], &items[2], &items[3],
+            &items[4], &items[5], &items[6], &items[7],
+            &items[8], &items[9], &items[10], &items[11],
+            NIL
+        }
+    };
+
+    PoseTexte(&items[0], T_B_SAUVER);
+    PoseTexte(&items[1], T_B_OUVRIR);
+    PoseTexte(&items[2], T_B_FERMER);
+    PoseTexte(&items[3], T_B_DISQUES);
+    PoseTexte(&items[4], T_B_ANNULER);
+    PoseTexte(&items[10], T_PLACE_LIBRE);
+    PoseTexte(&items[11], T_B_DOSSIER);
+    SFPPutFile(25, 45, TXT(invite), TXT(nom), 15, (Pointer)&modele, NIL, choix);
+}
+
 int OuBase(void)
 {
     SFReplyRec      Base;
     char            chemin[sizeof(Base.fullPathname)];
 
     while (TRUE) {
-        SFGetFile(30, 45, "\pO\235 se trouve la base de questions ?", (WordProcPtr)filterBase, NIL, &Base);
+        DemandeOuvrir(T_OU_BASE, (WordProcPtr)filterBase, &Base);
         if (!Base.good)
             return 1;
         strcpy(chemin, p2cstr(Base.fullPathname));
         if (!initBase(chemin, &InfoRec))
             return 0;
         AlertWindow(0, NULL,
-            (Ref)"33/Cette base de questions est illisible./^#0");
+            (Ref)TXT(T_BASE_ILLISIBLE));
     }
 }
 
@@ -113,7 +186,7 @@ void DoOuvrir(void)
     if (jeu.action)
         Fermer();
     if (!jeu.action) {
-        SFGetFile(30, 45, "\pOuvrir le jeu :", (WordProcPtr)filterOuvrir, NIL, &choix);
+        DemandeOuvrir(T_OUVRIR_JEU, (WordProcPtr)filterOuvrir, &choix);
         if (choix.good) {
              ChangeChemin(p2cstr(choix.fullPathname));
              if (Ouvrir()) {
@@ -141,7 +214,7 @@ void DoSauverSous(void)
 {
     SFReplyRec choix;
 
-    SFPutFile(25, 45, "\pSauver le jeu sous :", "\pSans.titre", 15, &choix);
+    DemandeSauver(T_SAUVER_JEU, T_SANS_TITRE, &choix);
     if (choix.good) {
         ChangeChemin(p2cstr(choix.fullPathname));
         if (Enregistrer()) {
@@ -162,7 +235,7 @@ void DoInstr(void)
         2,
         {158,117,172,202},
         buttonItem,
-        "\pFin",
+        NIL,
         0,
         3,
         NIL
@@ -171,7 +244,7 @@ void DoInstr(void)
         3,
         {158,213,172,292},
         buttonItem,
-        "\pSuivant",
+        NIL,
         0,
         3,
         NIL
@@ -180,7 +253,7 @@ void DoInstr(void)
         4,
         {158,4,172,105},
         buttonItem,
-        "\pPr\216c\216dent",
+        NIL,
         0,
         3,
         NIL
@@ -198,6 +271,9 @@ void DoInstr(void)
    };
 
    CurPort = GetPort();
+   PoseTexte(&prec, T_B_PRECEDENT);
+   PoseTexte(&suivant, T_B_SUIVANT);
+   PoseTexte(&annuler, T_B_FIN);
    SetPort(dlgInstr = GetNewModalDialog(&tmpInstr));
 
    while (itemHit!=2) {
@@ -230,89 +306,20 @@ static Word PageLen(char *pg)
         return i;
 }
 
+/* Donne son texte a un element de dialogue, dans la langue courante. A appeler
+   avant GetNewModalDialog. Un texte avec style a aussi besoin de sa longueur */
+static void PoseTexte(ItemTemplate *item, Word texte)
+{
+        item->itemDescr = TXT(texte);
+        if ((item->itemType & ~itemDisable) == longStatText2)
+                item->itemValue = PageLen(TXT(texte));
+}
+
 static void InstrPage(int npage)
 {
         static char  numPageStr[2];
         Rect  r;
 
-        static char *PageStr[]={
-"\1S\5\0But du Jeu :\r\r\
-\1S\0\0Le gagnant est celui qui arrive dans la case centrale apr\217s avoir \
-r\216colt\216 les parts de camembert de chaque cat\216gorie et qui r\216pond \
-alors correctement \210 la question pos\216e par l'ordinateur. Celui-ci \
-choisira le th\217me en fonction des choix pr\216c\216dents du joueur : le \
-th\217me le moins sollicit\216 !\r\
-Pour r\216colter les parts de camembert, les joueurs doivent aller dans \
-chacun des Quartiers G\216n\216raux des six cat\216gories et r\216pondre \
-correctement aux questions pos\216es.\r\33",
-
-"\1S\5\0D\216but de la partie : \r\r\
-\1S\0\0Chaque joueur s'inscrit dans la liste des joueurs gr\211ce \210 \
-l'option \1S\1\0Nom...\1S\0\0 du menu \1S\1\0Jeu\1S\0\0. \
-Leurs noms apparaissent alors dans la fen\220tre \210 droite de l'\216cran, \
-dans l'ordre \210 suivre pour le d\216roulement du jeu. \
-Pour modifier le nom d'un joueur en cours de jeu, s\216lectionner \210 nouveau \
-l'option \1S\1\0Nom...\1S\0\0 du menu \1S\1\0Jeu\1S\0\0. \
-L'option \1S\1\0Nouveau Jeu...\1S\0\0 du menu \1S\1\0Fichier\1S\0\0 aura \
-pour effet de remettre cette liste \210 z\216ro.\r\33",
-
-"\rLe premier joueur clique sur le d\216, et en partant de la case \
-centrale, avance son pion dans l'une des cases propos\216es par \
-l'ordinateur.\r\
-Quand un joueur arrive sur une case ou sur le QG d'une cat\216gorie, \
-il se voit poser une question sous forme d'un dialogue. \
-Le joueur peut \210 cet instant taper une r\216ponse et la valider, ou donner \
-sa langue au chat et cliquer sur le bouton \42Je Ne Sais Pas\42.\33",
-
-"Dans le cas d'une proposition du joueur, trois cas se pr\216sentent : \r \
-- la r\216ponse est exacte, \r \
-- la r\216ponse est \210 priori exacte, \r \
-- la r\216ponse est \210 priori fausse \r\r \
-Dans le dernier cas, le joueur peut proposer une r\216ponse \
-jusqu'\210 ce que l'ordinateur analyse celle-ci comme exacte ou \
-\210 priori exacte, ou bien appuyer sur le bouton \
-\42Voir la R\216ponse\42.\33",
-
-"Dans le cas d'une r\216ponse exacte ou si le joueur a cliqu\216 sur \
-\42Voir la R\216ponse\42, la r\216ponse est donn\216e avec la \
-possibilit\216 pour le joueur de confirmer si sa r\216ponse \
-est bonne ou non. \
-Il utilise pour cela les boutons \42J'ai Bon\42 ou \42J'ai Faux\42.\r\r \
-Si la r\216ponse est correcte, le joueur rejoue en cliquant \210 \
-nouveau sur le d\216. Sinon, c'est au tour du joueur suivant \
-dans la liste de poursuivre le jeu.\r\33",
-
-"\1S\5\0D\216roulement de la partie :\r\r\1S\0\0\
-Quand un joueur r\216pond correctement \210 une question de Quartier G\216n\216ral \
-de cat\216gorie, il voit appara\224tre sous son nom la part de camembert \
-de la couleur correspondante. Si sa r\216ponse est inexacte, il doit quitter \
-le QG au tour suivant.\r\
-Un joueur qui atteint l'une des 12 cases marqu\216es d'un d\216 recommence \
-en cliquant \210 nouveau sur le d\216.\r\33",
-
-"Quand un joueur arrive dans la case centrale avant d'avoir r\216colt\216 \
-toutes les parts de camembert de chaque cat\216gorie, cette case devient pour lui \
-une case de libre choix, et un dialogue appara\224t o\235 le joueur choisit \
-lui-m\220me le th\217me de la question.\r\
-A chaque instant du jeu, il est possible de consulter un tableau des \
-scores, qui donne par cat\216gorie le nombre de questions choisies \
-par chacun des joueurs ainsi qu'un pourcentage global de r\216ussite ; \
-c'est l'option \1S\1\0Scores...\1S\0\0 du menu \1S\1\0Jeu\1S\0\0.\33",
-
-"Nous avons attribu\216 \210 chaque question un niveau de difficult\216 \
-(tout \210 fait relatif !), qui permet gr\211ce aux diff\216rentes \
-options du menu \1S\1\0Questions\1S\0\0 de rendre le jeu plus ou moins \
-accessible et attractif \210 ceux que ce jeu rebute par sa difficult\216.\r\
-\rUn joueur peut se retirer temporairement du jeu en cliquant sur la case \
-figurant \210 c\231t\216 de son nom dans la fen\220tre de droite.\33",
-
-"\1S\5\0Le gagnant :\r\r\1S\0\0\
-Apr\217s avoir r\216pondu correctement \210 chaque question des six \
-Quartiers G\216n\216raux, le joueur doit donc retourner \210 la case \
-centrale pour essayer de r\216pondre \210 la question finale pos\216e par \
-l'ordinateur. S'il conna\224t la r\216ponse \210 cette derni\217re question, \
-il est d\216clar\216 vainqueur.\33"
-};
         SetForeColor(13);
         SetBackColor(7);
 
@@ -321,7 +328,7 @@ il est d\216clar\216 vainqueur.\33"
         InstallFont((FontID){ geneva, 0, 10 }, 0);
         sprintf(numPageStr, "%d", npage+1);
 
-        LETextBox2(PageStr[npage], PageLen(PageStr[npage]), &r, 0);
+        LETextBox2(TXT(T_INSTR_1 + npage), PageLen(TXT(T_INSTR_1 + npage)), &r, 0);
         MoveTo(290,10);
         DrawCString(numPageStr);
 }
@@ -333,32 +340,20 @@ void DoAbout(void)
     int ItemHit;
     Rect rInfo;
 
-    static char *InfoStr[]={
-"\1J\1\0Nous remercions ici pour leur courage et pour leur \
-aide inestimable : \
-\r CLARIS, LAMBDA GS, JIHAILDE, PEPE GS \r\r \
-Vous pouvez nous joindre sur \r 3614 code RTEL1, Bal Zubrowka \r \
-pour toutes remarques ou suggestions, ainsi que pour nous signaler \
-toute erreur de frappe ou d'orthographe \
-dans les questions/r\216ponses ; il vous suffit de noter le num\216ro \
-de la carte, le th\217me, la ou les fautes \216ventuelles, et de nous transmettre \
-tout cela via le serveur. \r Nos amiti\216s \210 tous, et \r\r \
-\1S\10\0Longue Vie au GS !!!\33"};
-
     static ItemTemplate bInfo = {
          2,
          { 134, 120, 149, 180 },
-         buttonItem, "\pInfos...", 0, 0, 0L };
+         buttonItem, NIL, 0, 0, 0L };
 
     static ItemTemplate bOk = {
          1,
          { 134,40,149,90 },
-         buttonItem, "\pOk", 0, 2, 0L };
+         buttonItem, "\pOK", 0, 2, 0L };
 
     static ItemTemplate bOkInfo = {
          1,
          { 155,120,170,170 },
-         buttonItem, "\pOk", 0, 2, 0L };
+         buttonItem, "\pOK", 0, 2, 0L };
 
     static DialogTemplate tmpAbout = {
          { 28, 48, 182, 272 },
@@ -375,6 +370,7 @@ tout cela via le serveur. \r Nos amiti\216s \210 tous, et \r\r \
     SetRect(&rInfo,5, 5,295,160);
 
     oldPort = GetPort();
+    PoseTexte(&bInfo, T_B_INFOS);
     SetPort(dlgAbout = GetNewModalDialog(&tmpAbout));
 
     SetForeColor(0);
@@ -383,20 +379,20 @@ tout cela via le serveur. \r Nos amiti\216s \210 tous, et \r\r \
     DrawCString("Trivial Pursuit GS");
     InstallFont((FontID){ shaston, 0, 8 }, 0);
     MoveTo(25, 75);
-    DrawCString("par Zubrowka et 42-Crew");
+    DrawCString(TXT(T_AUTEURS));
     MoveTo(20, 90);
-    DrawCString("Version 1.02 - 28/12/2026");
+    DrawCString(TXT(T_VERSION));
     MoveTo(20, 106);
-    DrawCString("Corrections : sauvegardes,");
+    DrawCString(TXT(T_NOUVEAUTES_1));
     MoveTo(20, 117);
-    DrawCString("r\216ponses, questions et son");
+    DrawCString(TXT(T_NOUVEAUTES_2));
     DrawIcon((Pointer)&camembertIcon, 0, 10, 10);
     ItemHit = ModalDialog(0L);
     CloseDialog(dlgAbout);
 
     if (ItemHit==2) {
         SetPort(dlgInfo = GetNewModalDialog(&tmpInfo));
-        LETextBox2(*InfoStr, PageLen(*InfoStr), &rInfo, 0);
+        LETextBox2(TXT(T_REMERCIEMENTS), PageLen(TXT(T_REMERCIEMENTS)), &rInfo, 0);
         ItemHit = ModalDialog(0L);
         CloseDialog(dlgInfo);
     }
@@ -420,7 +416,7 @@ void DoNoms(void)
         cancel,
         {125, 25, 139, 110},
         buttonItem,
-        "\pAnnuler",
+        NIL,
         0,
         0,
         NULL
@@ -483,8 +479,8 @@ void DoNoms(void)
         67,
         {6, 24, 20, 223},
         longStatText2+itemDisable,
-        "\1J\1\0\1S\1\0Nom des joueurs",
-        23,
+        NIL,
+        0,
         0,
         NULL
     };
@@ -509,6 +505,8 @@ void DoNoms(void)
 
     for (i = 0; i < 6; i++)
         memcpy(nomStr[i], pJeu.joueur[i].nom, LNOM);
+    PoseTexte(&annuler, T_B_ANNULER);
+    PoseTexte(&nomDesJoueurs, T_NOM_JOUEURS);
     dlgJoueurs = GetNewModalDialog(&nomsTemp);
     SelectIText(dlgJoueurs, 51, 0, 0xffff);
     do
@@ -541,17 +539,12 @@ void DoScores(void)
         simpSquare,
         NIL
     };
-    static char lScores[] = {
-        0x01, 'J', 0x01, 0x00,
-        0x01, 'S', 0x01, 0x00,
-        'S', 'c', 'o', 'r', 'e', 's'
-    };
     static ItemTemplate iScores = {
         3,
         { 4, 85, 16, 180 },
         longStatText2+itemDisable,
-        lScores,
-        sizeof(lScores),
+        NIL,
+        0,
         0,
         NULL
     };
@@ -559,16 +552,16 @@ void DoScores(void)
         4,
         { 20, 5, 32, 55 },
         statText+itemDisable,
-        "\pJoueur",
+        NIL,
         0,
         0,
         NULL
     };
     static ItemTemplate iThemes = {
         5,
-        { 20, 109, 32, 159 },
+        { 20, 109, 32, 199 },
         statText+itemDisable,
-        "\pTh\217mes",
+        NIL,
         0,
         0,
         NULL
@@ -611,6 +604,9 @@ void DoScores(void)
         }
     };
 
+    PoseTexte(&iScores, T_SCORES);
+    PoseTexte(&iJoueurs, T_JOUEUR);
+    PoseTexte(&iThemes, T_THEMES);
     scoresDlg = GetNewModalDialog(&tScores);
     oldPort = GetPort();
     SetPort(scoresDlg);
@@ -641,10 +637,15 @@ void DoInfos(void)
     Word i;
     char mask[8];
 
+    PoseTexte(&infosTitre, T_INFOS_TITRE);
+    PoseTexte(&infosNom, T_INFOS_NOM);
+    PoseTexte(&infosVersion, T_INFOS_VERSION);
+    PoseTexte(&infosNombre, T_INFOS_NOMBRE);
+    PoseTexte(&infosThemes, T_INFOS_THEMES);
     infosDlg = GetNewModalDialog(&infosTemp);
     oldPort = GetPort();
     SetPort(infosDlg);
-    MoveTo(57, 30);
+    MoveTo(62, 30);
     DrawCString(InfoRec.nom);
     sprintf(mask, "%.1d.%.1d", InfoRec.version/256, InfoRec.version & 0x00ff);
     MoveTo(86, 43);
@@ -664,25 +665,17 @@ void DoInfos(void)
 
 void Dialogue6Camemberts(void)
 {
-    AlertWindow(0, NULL, (Ref)"90/\1J\1\0\r\r\1S\11\0Pas mal, pas mal...\r\r\
-\1S\0\0Rendez-vous \210 la case centrale !/^#6");
+    AlertWindow(0, NULL, (Ref)TXT(T_SIX_CAMEMBERTS));
 }
 
 void DialogueFinal(void)
 {
-    AlertWindow(0, NULL, (Ref)"90/\1J\1\0\r\r\1S\11\0F\216licitations !\r\r\r\
-\1S\0\0Saurez-vous maintenant r\216pondre correctement \210 cette \
-(ultime ?) question ?/^#6");
+    AlertWindow(0, NULL, (Ref)TXT(T_QUESTION_FINALE));
 }
 
 void DialogueBravo(void)
 {
-    AlertWindow(0, NULL, (Ref)"90/\1J\1\0\1S\11\0\1C\6\0Bravo !\r\r\
-\1S\0\0\1C\0\0Vous avez gagn\216 !!! Vous connaissez certainement les \
-questions par c\317ur; aussi, n'attendez plus pour nous contacter afin de \
-nous aider \210 taper les prochaines bases de questions Trivial Pursuit, \
-et ainsi prendre part \210 cette \216pop\216e des temps modernes !\
-\r\r3614 RTEL1 ou RTEL2 Bal Zubrowka/^#0");
+    AlertWindow(0, NULL, (Ref)TXT(T_BRAVO));
 }
 
 Word ChoixTheme(void)
@@ -704,6 +697,7 @@ Word ChoixTheme(void)
         strcpy((*themeLibel[i])->text, InfoRec.theme[i]);
         (*themeLibel[i])->textLength = strlen((*themeLibel[i])->text);
     }
+    PoseTexte(&themeTitre, T_CHOIX_THEME);
     themeDlg = GetNewModalDialog(&themeTemp);
     t = ModalDialog(0l);
     CloseDialog(themeDlg);
@@ -719,13 +713,13 @@ Boolean DoQuestRep(Word theme)
     static char jReponse[256];
     static tQuestion Question;
     static char CarteID[6];
-    static Rect r = { 131, 50, 145, 230 };
+    static Rect r = { 131, 50, 145, 287 };    /* T_REPONSE_FAUSSE */
 
     static ItemTemplate bValid = {            
         1,             
         150, 14, 165, 110,      
         0x000A,         
-        "\pValider",      
+        NIL,      
         0,       
         0x0003,     
         (void  *)NULL  
@@ -734,7 +728,7 @@ Boolean DoQuestRep(Word theme)
         2,                   
         150, 134, 165, 282,      
         0x000A,          
-        "\pJe ne sais pas...",      
+        NIL,      
         0,       
         0x0002,     
         (void  *)NULL  
@@ -743,7 +737,7 @@ Boolean DoQuestRep(Word theme)
         3,             
         150,134,165,281,       
         0x000A,          
-        "\pJ'ai faux",      
+        NIL,      
         0,       
         0x0002,     
         (void  *)NULL 
@@ -752,7 +746,7 @@ Boolean DoQuestRep(Word theme)
         4,             
         150, 14,165,111,       
         0x000A,          
-        "\pJ'ai bon",      
+        NIL,      
         0,       
         0x0002,     
         (void  *)NULL  
@@ -770,7 +764,7 @@ Boolean DoQuestRep(Word theme)
         6,             
         150, 100, 165, 190,      
         0x000A,         
-        "\pContinuer",      
+        NIL,      
         0,       
         0x0003,     
         (void  *)NULL  
@@ -779,7 +773,7 @@ Boolean DoQuestRep(Word theme)
         8,                   
         150, 134, 165, 282,      
         0x000A,          
-        "\pVoir la r\216ponse...",      
+        NIL,      
         0,       
         0x0002,     
         (void  *)NULL  
@@ -803,13 +797,17 @@ Boolean DoQuestRep(Word theme)
     rc = nouvQuest(&Question);
     if (rc == -2 || rc == -3) {
          AlertWindow(0, NULL,
-(Ref)"33/\
-Questions \216puis\216es; la base va \220tre r\216initialis\216e./\
-^#6\0");
+(Ref)TXT(T_BASE_EPUISEE));
          reInitBase();
          rc = nouvQuest(&Question);
     }
     if (rc == 0) {
+         PoseTexte(&bValid, T_B_VALIDER);
+         PoseTexte(&bSaisPas, T_B_SAIS_PAS);
+         PoseTexte(&bVoir, T_B_VOIR);
+         PoseTexte(&bBon, T_B_BON);
+         PoseTexte(&bFaux, T_B_FAUX);
+         PoseTexte(&bCont, T_B_CONTINUER);
          dlgQR = GetNewModalDialog(&tmpDlgQR);
          HideDItem(dlgQR, 3);
          HideDItem(dlgQR, 4);
@@ -841,7 +839,7 @@ Questions \216puis\216es; la base va \220tre r\216initialis\216e./\
                     switch (rech = Compare(Question.qReponse, jReponse)) {
                         case 0 :
                             MoveTo(50, 143);
-                            DrawCString("R\216ponse \210 priori fausse...");
+                            DrawCString(TXT(T_REPONSE_FAUSSE));
                             SelectIText(dlgQR, 5, 0, jReponse[0]);
                             HideDItem(dlgQR, 2);
                             ShowDItem(dlgQR, 8);
@@ -855,7 +853,7 @@ Questions \216puis\216es; la base va \220tre r\216initialis\216e./\
                             MoveTo(50, 143);
                             if (sonActif)
                                 JoueSon(&yeah, 200, 0);
-                            DrawCString("Bravo !!! R\216ponse exacte !!!");
+                            DrawCString(TXT(T_REPONSE_EXACTE));
                     }
              }
          while (ItemHit1 == 1 && (!jReponse[0] || !rech));
@@ -939,6 +937,7 @@ static void Majuscule(char *dest, char *chaine)
                                 break;
                         case 157:
                         case 158:
+                        case 159:
                                 *dest++='U';
                                 break;
                         default:
@@ -978,14 +977,7 @@ void DoEdition(void)
         AlertWindow(0, NULL, "90/\1J\1\0\r\r\1S\11\0Probl\220me...\r\r\
 \1S\0\0La nouvelle base n'est pas charg/216e./^#6");
         */
-        AlertWindow(0, NULL, (Ref)"90/\
-\1J\1\0Si vous d\216sirez participer \210 \15\
-l'\216laboration de la prochaine Base \15\
-de Questions de \15\
-\1F\5\0\000\014Trivial Pursuit GS\15\1F\0\0\0\0 \r \
-Faites vous conna\224tre !!! \15\
-Minitel : 3614 RTEL1 ou RTEL2 \15\
-Bal Zubrowka/^#6\0");
+        AlertWindow(0, NULL, (Ref)TXT(T_PARTICIPER));
 }
 
 #define LIGNE 272       /* largeur d'une ligne de texte, en pixels */
@@ -994,13 +986,16 @@ static int Ecrit(char *p, int v)
 {
     int i, large, npix;
     Boolean lf = FALSE, italique = FALSE, guillemet = FALSE;
+    /* guillemets de la langue de la base, et non de l'interface */
+    char ouvrant = InfoRec.langue == FRANCAIS ? 0xc7 : 0xd2;
+    char fermant = InfoRec.langue == FRANCAIS ? 0xc8 : 0xd3;
 
     MoveTo(10, v);
     npix = LIGNE;
     do {
         for (i = 0; TextWidth(p, i+1) < npix && p[i] != '<' && p[i]; i++)
             if (p[i] == '"')
-                p[i] = (guillemet = !guillemet) ? 0xc7 : 0xc8;
+                p[i] = (guillemet = !guillemet) ? ouvrant : fermant;
         if (TextWidth(p, i+1) >= npix)
             lf = TRUE;
         large = i;
@@ -1031,7 +1026,7 @@ static int Ecrit(char *p, int v)
 void Fermer(void)
 {
     switch (AlertWindow(0, NULL,
-        (Ref)"32/Voulez-vous sauver la partie avant de fermer ?/^#2/#3/#1")) {
+        (Ref)TXT(T_FERMER))) {
         case 0 : DoSauver();    /* jeu.action reste vrai si annulation */
                  break;
         case 1 : jeu.action = FALSE;

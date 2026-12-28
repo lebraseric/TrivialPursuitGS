@@ -9,13 +9,17 @@
 
 #include "initdesk.h"
 
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <LOCATOR.H>
 #include <MEMORY.H>
-#include <INTMATH.H>
 #include <SOUND.H>
 
 #include "sounds.h"
+#include "textes.h"
+
+#define LMESSAGE 64     /* message d'erreur compose, chaine Pascal */
 
 
 Word MyID;
@@ -94,9 +98,9 @@ Word InitTools(Word mode)
        TLShutDown();
        *Video = 0x41;                          /* Restaure le mode texte */
        TLTextMountVolume(
-           "\pCe programme n{cessite le",
-           "\psyst}me 5.0 ou mieux.",
-           "\pQuitter",
+           TXT(T_SYSTEME_REQUIS_1),
+           TXT(T_SYSTEME_REQUIS_2),
+           TXT(T_QUITTER),
            NullStr);
        return 4;
    }
@@ -129,12 +133,12 @@ static void CloseTools(void)
 
 static void ErrorCheck(int where)
 {
-   static char Texte[] = "\pErreur fatale $0000 en 0000";
+   static char texte[LMESSAGE];
    if (_toolErr) {
-       Int2Hex(_toolErr, Texte + 16, 4);
-       Int2Hex(where, Texte + 24, 4);
+       sprintf(texte + 1, TXT(T_ERREUR_FATALE), _toolErr, where);
+       texte[0] = strlen(texte + 1);
        *Video = 0x41;                          /* Restaure le mode texte */
-       TLTextMountVolume(NullStr, Texte, "\pQuitter", "\p");
+       TLTextMountVolume(NullStr, texte, TXT(T_QUITTER), NullStr);
        switch (where) {
            case 4 :
            case 2 : MMShutDown(MyID);
@@ -153,11 +157,12 @@ static void ErrorCheck(int where)
 
 void SysErr(void)
 {
-    static char texte[] = "\pErreur systeme $0000";
+    static char texte[LMESSAGE];
     if (_toolErr) {
-        Int2Hex(_toolErr, texte + 17, 4);
+        sprintf(texte + 1, TXT(T_ERREUR_SYSTEME), _toolErr);
+        texte[0] = strlen(texte + 1);
         *Video = 0x41;   /* passage en mode texte */
-        switch (TLTextMountVolume(NullStr, texte, "\pQuitter", "\pContinuer")) {
+        switch (TLTextMountVolume(NullStr, texte, TXT(T_QUITTER), TXT(T_CONTINUER))) {
             case 1 : exit(-1);
                      break;
             case 2 : *Video = 0xa1; /* Restaure le mode SHR */

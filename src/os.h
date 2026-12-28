@@ -13,5 +13,7 @@ int nouvQuest(tQuestion *question);
 int fermeBase(void);
 Boolean Ouvrir(void);
 Boolean Enregistrer(void);
+Boolean LirePrefs(Word *langue);
+void EcrirePrefs(Word langue);
 
 #endif

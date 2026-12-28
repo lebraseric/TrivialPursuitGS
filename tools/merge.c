@@ -11,11 +11,16 @@ MERGE base
 
 base : nom generique de la base de questions Trivial Pursuit
 
+Dans base.info, la ligne L:EN annonce une base en anglais. Sans elle, ou avec
+L:FR, la base est en francais.
+
 
 Auteur : Eric Le Bras
 
 
-Date : 10 Octobre 1989
+Versions :
+0.1    10/10/89     Premiere realisation
+0.2    28/12/26     Langue de la base
 
 */
 
@@ -26,6 +31,7 @@ Date : 10 Octobre 1989
 #include <TYPES.H>
 #include <GSOS.H>
 #include "typedefs.h"
+#include "textes.h"
 
 #define LBUFF 1024
 
@@ -46,12 +52,14 @@ char *msg[] = {
    "Nombre de questions erron{",
    "Impossible de fixer le type de la base, erreur",
    "Trop de questions pour une seule base",
-   "Fichier .DATA incorrect"
+   "Fichier .DATA incorrect",
+   "Langue inconnue dans le fichier .INFO (L:FR ou L:EN)"
 };
 
 void merge();
 void openfiles();
 void errfic();
+Word codeLangue();
 void writeinfo();
 char *convstr();
 void writeindex();
@@ -66,7 +74,7 @@ char **argv;
 {
    if (argc != 2) erreur(0);
    printf("GENERATION DE BASES DE QUESTIONS TRIVIAL PURSUIT\n");
-   printf("Version 0.1    10/10/89\n\n");
+   printf("Version 0.2    28/12/26\n\n");
    merge(*(argv+1));
 }
 
@@ -126,6 +134,8 @@ void writeinfo()
    word linfo;
 
    linfo = sizeof(infoRec);
+   infoRec.langue = FRANCAIS;
+   infoRec.codage = CODAGE;
    if (!fwrite((char *)&linfo, sizeof(linfo), 1, fbase)) errnum();
    while (fgets(buffer, LBUFF, finfo)) {
        switch (toupper(*buffer)) {
@@ -134,6 +144,8 @@ void writeinfo()
            case 'V' : sscanf(buffer, "%*c:%u", &infoRec.version);
                       break;
            case '#' : sscanf(buffer, "%*c:%u", &infoRec.nbQuest);
+                      break;
+           case 'L' : infoRec.langue = codeLangue(buffer);
                       break;
            case '1' :
            case '2' :
@@ -148,6 +160,19 @@ void writeinfo()
    }
    if (ferror(finfo)) errnum();
    if (!fwrite((char *)&infoRec, sizeof(infoRec), 1, fbase)) errnum();
+}
+
+/* Langue annoncee par une ligne L:FR ou L:EN */
+Word codeLangue(ligne)
+char *ligne;
+{
+   char nom[4];
+
+   if (sscanf(ligne, "%*c:%3s", nom) == 1) {
+       if (!strcmp(nom, "FR")) return FRANCAIS;
+       if (!strcmp(nom, "EN")) return ANGLAIS;
+   }
+   erreur(8);
 }
 
 /* Convertit src en Mac OS Roman dans dest, qui fait taille octets.
