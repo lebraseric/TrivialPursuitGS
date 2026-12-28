@@ -9,6 +9,9 @@ merge
 /ABOUT.MJK
 /ROCK.WBNK
 
+# Archive and disk images for the releases
+/dist/
+
 # Object files
 obj/
 

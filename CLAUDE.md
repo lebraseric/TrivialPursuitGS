@@ -29,6 +29,7 @@ Build facts:
 - `MAKE.ORCA` and `TRIVIAL.LNK` are the original native scripts. They use the 1990 disk layout and are out of date (`sounds.c` is missing, for example).
 - `bases/genus` is generated with `append` and `merge` (built in `obj/`) and is not tracked. Edit the lots, never the base. `make clean` leaves it in place.
 - The lots come from `lots.prives/` when it exists, otherwise from `lots/`, a sample of 60 questions. **Never commit or publish `lots.prives/` or `bases/`**: they hold the original questions, which must stay out of this public repository.
+- `dist/` (ignored) holds the release files. Build them from a fresh clone, so that they contain the sample base and not the private one. The bootable image (`-boot.po`) adds a minimal System 6.0.1 and the fonts the game loads (Geneva 10 and 12, Venice 12 and 14, Times 9); the game is named `Trivial.SYS16` there so that GS/OS starts it. Publish clean builds, not copies that an emulator has opened: it writes to them.
 
 `make` builds `append` and `merge` in `obj/` for the question base. `control` and `corrige` have no make target. Each tool is a single file:
 

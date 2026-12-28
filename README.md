@@ -1,12 +1,20 @@
 # Trivial Pursuit pour l'Apple IIgs
 
+<img src="images/plateau.png" alt="Le plateau de jeu et la liste des joueurs / The game board and the list of players" width="640">
+
 Ceci est le jeu Trivial Pursuit pour l'Apple IIgs. A l'époque, en 1989, mon ami Stéphane et moi avons commencé à programmer ce jeu. Il a ensuite été publié en tant que logiciel gratuit en 1990.
 
 Notez que jusqu'à présent, le jeu est exclusivement en français !
 
 La compilation à partir des sources nécessite un Apple IIgs avec GS/OS 5.0 ou ultérieur et ORCA/C installé. Alternativement, vous pouvez utiliser la couche d'émulation GoldenGate afin d'effectuer une compilation croisée sur un PC ou un Mac moderne. La version actuelle se compile avec ORCA/C 2.2 et ORCA/M 2.1 ; seule la version d'origine de 1990 (commit 2eef67c) nécessite ORCA/C 1.1.
 
-Avec GoldenGate, `make all` produit l'application `Trivial` et une petite base d'exemple de 60 questions, `bases/genus`, construite à partir des textes du dossier `lots`. Elle suffit pour essayer le jeu ; pour utiliser vos propres questions, placez vos lots et leur fichier `genus.info` dans un dossier `lots.prives`. ### Installation
+Avec GoldenGate, `make all` produit l'application `Trivial` et une petite base d'exemple de 60 questions, `bases/genus`, construite à partir des textes du dossier `lots`. Elle suffit pour essayer le jeu ; pour utiliser vos propres questions, placez vos lots et leur fichier `genus.info` dans un dossier `lots.prives`.
+
+### Téléchargement
+
+La [page des versions](https://github.com/lebraseric/TrivialPursuitGS/releases) propose le jeu prêt à l'emploi : une archive ShrinkIt (`.SHK`), une image de disque ProDOS (`.po`) et une image de disque amorçable (`-boot.po`) qui lance directement le jeu.
+
+### Installation
 
 `make all` prépare aussi les fichiers du dossier `annexes` et leur redonne leur type de fichier, que git ne conserve pas. Copiez les fichiers en conservant ces types :
 
@@ -21,6 +29,8 @@ Avec GoldenGate, `make all` produit l'application `Trivial` et une petite base d
 
 **Icônes.** `Trivial.Icons` donne leurs icônes dans le Finder au jeu, aux bases de questions, aux parties sauvegardées et aux fichiers de musique. Le Finder lit ce fichier à son lancement : redémarrez après l'avoir copié. Si une icône n'apparaît pas, vérifiez le type du fichier concerné.
 
+**Polices.** Le jeu utilise Geneva 10 et 12, Venice 12 et 14 et Times 9. Si l'une d'elles manque dans le dossier `System:Fonts` du disque de démarrage, le système la remplace par une autre : le jeu fonctionne, mais son affichage est moins soigné. Ces polices font partie du système de l'Apple IIgs.
+
 ## English introduction
 
 This is Trivial Pursuit game for the Apple IIgs. Back then, in 1989, my friend Stéphane and I started programming this game. It was then released as freeware in 1990.
@@ -29,7 +39,13 @@ Note that so far, the game is exclusively in French!
 
 Compiling from source requires an Apple IIgs with GS/OS 5.0 or later and ORCA/C installed. Alternatively, you can use the GoldenGate emulation layer in order to cross-compile on a modern PC or Mac. The current version compiles with ORCA/C 2.2 and ORCA/M 2.1; only the original 1990 release (commit 2eef67c) requires ORCA/C 1.1.
 
-With GoldenGate, `make all` produces the `Trivial` application and a small sample base of 60 questions, `bases/genus`, built from the text files in the `lots` folder. It is enough to try the game; to use your own questions, put your lots and their `genus.info` file in a `lots.prives` folder. ### Installation
+With GoldenGate, `make all` produces the `Trivial` application and a small sample base of 60 questions, `bases/genus`, built from the text files in the `lots` folder. It is enough to try the game; to use your own questions, put your lots and their `genus.info` file in a `lots.prives` folder.
+
+### Download
+
+The [releases page](https://github.com/lebraseric/TrivialPursuitGS/releases) has the game ready to use: a ShrinkIt archive (`.SHK`), a ProDOS disk image (`.po`) and a bootable disk image (`-boot.po`) that starts straight into the game.
+
+### Installation
 
 `make all` also prepares the files in the `annexes` folder and restores their file types, which git does not keep. Copy the files with these types intact:
 
@@ -43,3 +59,5 @@ With GoldenGate, `make all` produces the `Trivial` application and a small sampl
 **Music.** The About dialog can play music, using Stephan Hadinger's Music Juke-box. This requires `TOOL069`, `ABOUT.MJK` and `ROCK.WBNK`. If any of them is missing, the game runs normally, without music. `TOOL069` and its original C header, `annexes/MJUKE.H`, are © 1988 Stephan Hadinger.
 
 **Icons.** `Trivial.Icons` gives the game, the question bases, the saved games and the music files their icons in the Finder. The Finder reads this file when it starts: restart after copying it. If an icon does not appear, check the type of the file concerned.
+
+**Fonts.** The game uses Geneva 10 and 12, Venice 12 and 14, and Times 9. If one of them is missing from the `System:Fonts` folder of the startup disk, the system substitutes another: the game works, but does not look as good. These fonts are part of the Apple IIgs system software.
