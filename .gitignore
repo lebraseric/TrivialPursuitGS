@@ -5,6 +5,10 @@ control
 corrige
 merge
 
+# Music files, copied from annexes/ by make
+/ABOUT.MJK
+/ROCK.WBNK
+
 # Object files
 obj/
 

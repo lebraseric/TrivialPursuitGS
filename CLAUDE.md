@@ -37,6 +37,8 @@ iix compile -I -P cc=-i"src" tools/merge.c 'keep=obj/$'
 iix link obj/merge keep=merge
 ```
 
+`annexes/` holds the files supplied with the game: `TOOL069`, the music, `Trivial.Icons` (Finder icons, type $CA) and `MJUKE.H`. The `annexes` target restores their file types, which git does not keep. `ABOUT.MJK` and `ROCK.WBNK` in the project root are ignored copies made by `make`, because the game looks for them next to itself: edit the ones in `annexes/`. `Trivial.Icons` matches files by name, type and aux type, so the music files need aux type $6367.
+
 There are no automated tests. Checking behaviour means running `trivial` in an emulator or on real hardware, with the question base (see below). A successful compile and link is not evidence that the UI works.
 
 ## Source layout
@@ -137,7 +139,7 @@ Source files are pure ASCII. Do not type accented characters into them. There ar
 - Toolbox callbacks are declared `pascal` and wrapped in `#pragma databank 1` / `0`, because the Toolbox does not set the data bank register. A callback that returns a value (the Standard File filters) also needs `#pragma toolparms 1` / `0`, or the result never reaches the stack; it can then no longer be called from C. Toolbox errors are in `_toolErr`.
 - Assembly symbols shared with C need `objcase on`, since C names are case-sensitive.
 - Sound samples are a length word followed by raw 8-bit data. `FFStartSound` works in 256-byte pages, so a partial last page is dropped.
-- The About dialog music (`MJ...` calls, Music Juke-box, Tool069) is optional and must stay silent when anything is missing. It needs `TOOL069` in `System:Tools`, and `ABOUT.MJK` and `ROCK.WBNK` next to the application. All three are in the project root, and `make` restores their file types (the `musique` target). `MJUKE.H`, also there, is the original 1988 header, kept for reference and not used: ORCA/C looks in the project root before `src/`, so never name a header of `src/` like a file in the root. Go through `OuvreMusique` and the related functions in `sounds.c`, never call `MJ...` directly: the tool calls `SysFailMgr` (fatal) when the Note Synthesizer (Tool025) is missing or memory runs out.
+- The About dialog music (`MJ...` calls, Music Juke-box, Tool069) is optional and must stay silent when anything is missing. It needs `TOOL069` in `System:Tools`, and `ABOUT.MJK` and `ROCK.WBNK` next to the application. All three are in `annexes/`. `MJUKE.H`, also there, is the original 1988 header, kept for reference and not used. ORCA/C looks in the project root before `src/`: never put a header in the root with the name of one in `src/`. Go through `OuvreMusique` and the related functions in `sounds.c`, never call `MJ...` directly: the tool calls `SysFailMgr` (fatal) when the Note Synthesizer (Tool025) is missing or memory runs out.
 - `MJStartUp` and `MJShutDown` start and stop the Sound Tool Set themselves. `MJMount` fills the 64 KB of sound RAM with the wave bank for the whole session, so `JoueSon` plays its samples in pages $80-$81, which the music does not use.
 
 ## Reference documentation

@@ -6,9 +6,20 @@ Notez que jusqu'à présent, le jeu est exclusivement en français !
 
 La compilation à partir des sources nécessite un Apple IIgs avec GS/OS 5.0 ou ultérieur et ORCA/C installé. Alternativement, vous pouvez utiliser la couche d'émulation GoldenGate afin d'effectuer une compilation croisée sur un PC ou un Mac moderne. La version actuelle se compile avec ORCA/C 2.2 et ORCA/M 2.1 ; seule la version d'origine de 1990 (commit 2eef67c) nécessite ORCA/C 1.1.
 
-Avec GoldenGate, `make all` produit l'application `trivial` et une petite base d'exemple de 60 questions, `bases/genus`, construite à partir des textes du dossier `lots`. Elle suffit pour essayer le jeu ; pour utiliser vos propres questions, placez vos lots et leur fichier `genus.info` dans un dossier `lots.prives`. Pour jouer, copiez `trivial` et le dossier `bases` au même endroit, en conservant les types de fichiers.
+Avec GoldenGate, `make all` produit l'application `trivial` et une petite base d'exemple de 60 questions, `bases/genus`, construite à partir des textes du dossier `lots`. Elle suffit pour essayer le jeu ; pour utiliser vos propres questions, placez vos lots et leur fichier `genus.info` dans un dossier `lots.prives`. ### Installation
 
-Le dialogue « A propos » peut jouer une musique, grâce au Music Juke-box de Stephan Hadinger. Pour l'entendre, copiez `TOOL069` dans le dossier `System:Tools` du disque de démarrage, puis `ABOUT.MJK` et `ROCK.WBNK` à côté de `trivial`. Ces fichiers sont fournis ici, et `make all` leur redonne leur type de fichier, que git ne conserve pas. S'il en manque un, le jeu fonctionne normalement, sans musique. `TOOL069` et son en-tête C d'origine, `MJUKE.H`, sont © 1988 Stephan Hadinger.
+`make all` prépare aussi les fichiers du dossier `annexes` et leur redonne leur type de fichier, que git ne conserve pas. Copiez les fichiers en conservant ces types :
+
+| Fichier | Destination |
+| --- | --- |
+| `trivial` et le dossier `bases` | Le même dossier, au choix |
+| `ABOUT.MJK` et `ROCK.WBNK` (facultatifs) | À côté de `trivial` |
+| `annexes/TOOL069` (facultatif) | Le dossier `System:Tools` du disque de démarrage |
+| `annexes/Trivial.Icons` (facultatif) | Le dossier `Icons` à la racine du disque de démarrage |
+
+**Musique.** Le dialogue « A propos » peut jouer une musique, grâce au Music Juke-box de Stephan Hadinger. Il faut pour cela `TOOL069`, `ABOUT.MJK` et `ROCK.WBNK`. S'il en manque un, le jeu fonctionne normalement, sans musique. `TOOL069` et son en-tête C d'origine, `annexes/MJUKE.H`, sont © 1988 Stephan Hadinger.
+
+**Icônes.** `Trivial.Icons` donne leurs icônes dans le Finder au jeu, aux bases de questions, aux parties sauvegardées et aux fichiers de musique. Le Finder lit ce fichier à son lancement : redémarrez après l'avoir copié. Si une icône n'apparaît pas, vérifiez le type du fichier concerné.
 
 ## English introduction
 
@@ -18,6 +29,17 @@ Note that so far, the game is exclusively in French!
 
 Compiling from source requires an Apple IIgs with GS/OS 5.0 or later and ORCA/C installed. Alternatively, you can use the GoldenGate emulation layer in order to cross-compile on a modern PC or Mac. The current version compiles with ORCA/C 2.2 and ORCA/M 2.1; only the original 1990 release (commit 2eef67c) requires ORCA/C 1.1.
 
-With GoldenGate, `make all` produces the `trivial` application and a small sample base of 60 questions, `bases/genus`, built from the text files in the `lots` folder. It is enough to try the game; to use your own questions, put your lots and their `genus.info` file in a `lots.prives` folder. To play, copy `trivial` and the `bases` folder to the same place, keeping their file types.
+With GoldenGate, `make all` produces the `trivial` application and a small sample base of 60 questions, `bases/genus`, built from the text files in the `lots` folder. It is enough to try the game; to use your own questions, put your lots and their `genus.info` file in a `lots.prives` folder. ### Installation
 
-The About dialog can play music, using Stephan Hadinger's Music Juke-box. To hear it, copy `TOOL069` to the `System:Tools` folder of the startup disk, and `ABOUT.MJK` and `ROCK.WBNK` next to `trivial`. These files are supplied here, and `make all` restores their file types, which git does not keep. If any of them is missing, the game runs normally, without music. `TOOL069` and its original C header, `MJUKE.H`, are © 1988 Stephan Hadinger.
+`make all` also prepares the files in the `annexes` folder and restores their file types, which git does not keep. Copy the files with these types intact:
+
+| File | Destination |
+| --- | --- |
+| `trivial` and the `bases` folder | Any folder, both in the same one |
+| `ABOUT.MJK` and `ROCK.WBNK` (optional) | Next to `trivial` |
+| `annexes/TOOL069` (optional) | The `System:Tools` folder of the startup disk |
+| `annexes/Trivial.Icons` (optional) | The `Icons` folder at the root of the startup disk |
+
+**Music.** The About dialog can play music, using Stephan Hadinger's Music Juke-box. This requires `TOOL069`, `ABOUT.MJK` and `ROCK.WBNK`. If any of them is missing, the game runs normally, without music. `TOOL069` and its original C header, `annexes/MJUKE.H`, are © 1988 Stephan Hadinger.
+
+**Icons.** `Trivial.Icons` gives the game, the question bases, the saved games and the music files their icons in the Finder. The Finder reads this file when it starts: restart after copying it. If an icon does not appear, check the type of the file concerned.
