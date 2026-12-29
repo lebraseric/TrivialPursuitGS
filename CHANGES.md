@@ -2,7 +2,7 @@
 
 *English version below.*
 
-## 1.03 (28/12/2026)
+## 1.03 (29/12/2026)
 
 Les parties sauvegardées et les bases de questions des versions précédentes restent compatibles.
 
@@ -15,6 +15,8 @@ Les parties sauvegardées et les bases de questions des versions précédentes r
 - Les guillemets des questions suivent la langue de la base : « » en français, “ ” en anglais.
 - Une réponse contenant un ü est comparée comme avec un u.
 - Le plateau pouvait s'afficher en noir, selon l'endroit où le jeu était chargé en mémoire.
+- Le jeu plantait au lancement si le dossier `System:Tools` contenait un autre `TOOL069` que celui du dossier `annexes`, par exemple celui qui joue les musiques de SoundSmith. Il fonctionne maintenant sans musique dans ce cas.
+- La musique du dialogue « A propos » pouvait bloquer le jeu, selon l'état de la mémoire.
 - L'article « Edition... » du menu Questions s'appelle maintenant « Participer... ».
 - Instructions : les noms des menus et des boutons sont ceux de l'écran, et la page 5 indique dans quel cas le joueur juge lui-même sa réponse.
 
@@ -58,7 +60,7 @@ Première version publiée, en logiciel gratuit.
 
 # Release history
 
-## 1.03 (28 December 2026)
+## 1.03 (29 December 2026)
 
 Saved games and question bases from earlier versions remain compatible.
 
@@ -71,6 +73,8 @@ Saved games and question bases from earlier versions remain compatible.
 - Quotation marks in questions follow the language of the base: « » in French, “ ” in English.
 - An answer containing ü is compared as if it had a plain u.
 - The board could appear black, depending on where the game was loaded in memory.
+- The game crashed at launch if the `System:Tools` folder held a different `TOOL069` from the one in the `annexes` folder, such as the one that plays SoundSmith songs. It now runs without music in that case.
+- The music of the About dialog could freeze the game, depending on the state of memory.
 - In French, the "Edition..." item of the Questions menu is now called "Participer...".
 - French instructions: the names of the menus and buttons match the screen, and page 5 says when players judge their own answer.
 

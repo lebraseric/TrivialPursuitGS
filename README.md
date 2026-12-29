@@ -25,7 +25,7 @@ La [page des versions](https://github.com/lebraseric/TrivialPursuitGS/releases) 
 | `annexes/TOOL069` (facultatif) | Le dossier `System:Tools` du disque de démarrage |
 | `annexes/Trivial.Icons` (facultatif) | Le dossier `Icons` à la racine du disque de démarrage |
 
-**Musique.** Le dialogue « A propos » peut jouer une musique, grâce au Music Juke-box de Stephan Hadinger. Il faut pour cela `TOOL069`, `ABOUT.MJK` et `ROCK.WBNK`. S'il en manque un, le jeu fonctionne normalement, sans musique. `TOOL069` et son en-tête C d'origine, `annexes/MJUKE.H`, sont © 1988 Stephan Hadinger.
+**Musique.** Le dialogue « A propos » peut jouer une musique, grâce au Music Juke-box de Stephan Hadinger. Il faut pour cela `TOOL069`, `ABOUT.MJK` et `ROCK.WBNK`. S'il en manque un, le jeu fonctionne normalement, sans musique. Si votre dossier `System:Tools` contient déjà un autre `TOOL069`, ne le remplacez pas sans en garder une copie : d'autres programmes utilisent ce numéro, notamment pour jouer les musiques de SoundSmith. Le jeu fonctionne avec lui, sans musique. `TOOL069` et son en-tête C d'origine, `annexes/MJUKE.H`, sont © 1988 Stephan Hadinger.
 
 **Icônes.** `Trivial.Icons` donne leurs icônes dans le Finder au jeu, aux bases de questions, aux parties sauvegardées et aux fichiers de musique. Le Finder lit ce fichier à son lancement : redémarrez après l'avoir copié. Si une icône n'apparaît pas, vérifiez le type du fichier concerné.
 
@@ -56,7 +56,7 @@ The [releases page](https://github.com/lebraseric/TrivialPursuitGS/releases) has
 | `annexes/TOOL069` (optional) | The `System:Tools` folder of the startup disk |
 | `annexes/Trivial.Icons` (optional) | The `Icons` folder at the root of the startup disk |
 
-**Music.** The About dialog can play music, using Stephan Hadinger's Music Juke-box. This requires `TOOL069`, `ABOUT.MJK` and `ROCK.WBNK`. If any of them is missing, the game runs normally, without music. `TOOL069` and its original C header, `annexes/MJUKE.H`, are © 1988 Stephan Hadinger.
+**Music.** The About dialog can play music, using Stephan Hadinger's Music Juke-box. This requires `TOOL069`, `ABOUT.MJK` and `ROCK.WBNK`. If any of them is missing, the game runs normally, without music. If your `System:Tools` folder already holds a different `TOOL069`, do not replace it without keeping a copy: other programs use this number, notably to play SoundSmith songs. The game works with it, without music. `TOOL069` and its original C header, `annexes/MJUKE.H`, are © 1988 Stephan Hadinger.
 
 **Icons.** `Trivial.Icons` gives the game, the question bases, the saved games and the music files their icons in the Finder. The Finder reads this file when it starts: restart after copying it. If an icon does not appear, check the type of the file concerned.
 

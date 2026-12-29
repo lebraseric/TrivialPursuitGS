@@ -157,7 +157,7 @@ Bal Zubrowka/^Continuer\0",
     /* Dialogue A propos, chaines C ; les remerciements ont un style et finissent
        par \33 */
     [T_AUTEURS] = "par Zubrowka et 42-Crew",
-    [T_VERSION] = "Version 1.03 - 28/12/2026",
+    [T_VERSION] = "Version 1.03 - 29/12/2026",
     [T_NOUVEAUTES_1] = "Nouveau : jeu et questions",
     [T_NOUVEAUTES_2] = "en fran\215ais et en anglais",
     [T_REMERCIEMENTS] =
@@ -394,7 +394,7 @@ TrivialPursuitGS|^Continue",
     /* Dialogue A propos, chaines C ; les remerciements ont un style et finissent
        par \33 */
     [T_AUTEURS] = "by Zubrowka and 42-Crew",
-    [T_VERSION] = "Version 1.03 - 28 Dec 2026",
+    [T_VERSION] = "Version 1.03 - 29 Dec 2026",
     [T_NOUVEAUTES_1] = "New: game and questions",
     [T_NOUVEAUTES_2] = "in English and French",
     [T_REMERCIEMENTS] =
