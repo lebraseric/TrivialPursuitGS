@@ -14,6 +14,7 @@ LOTS_EN = $(sort $(wildcard $(LOTDIR_EN)/LOT*))
 
 # Music of the About dialog: the game looks for these files next to itself
 MUSIQUE = ABOUT.MJK ROCK.WBNK
+OUTIL = TOOL069
 
 IIX = iix
 CHTYP = iix chtyp
@@ -28,14 +29,14 @@ OBJECTS = obj/startup.a obj/main.a obj/dialogs.a obj/desk.a \
 	obj/jfen.a obj/os.a obj/initdesk.a obj/sounds.a obj/textes.a \
 	obj/ticons.a obj/sons.a obj/dlgdata.a
 
-all : obj macros objects $(TARGETS) $(BASE) $(BASE_EN) $(MUSIQUE) annexes
+all : obj macros objects $(TARGETS) $(BASE) $(BASE_EN) $(MUSIQUE) $(OUTIL) annexes
 
 # Remove a target whose recipe failed (a failed link still writes its output)
 .DELETE_ON_ERROR:
 
 .PHONY: all objects base annexes clean
 clean:
-	rm -f $(TARGETS) $(MUSIQUE)
+	rm -f $(TARGETS) $(MUSIQUE) $(OUTIL)
 	rm -rf obj macros
 
 obj macros:
@@ -112,6 +113,10 @@ annexes:
 $(MUSIQUE): %: annexes/%
 	cp annexes/$* $@
 	$(CHTYP) -t 0x06 -a 0x6367 $@
+
+$(OUTIL): annexes/$(OUTIL)
+	cp annexes/$@ $@
+	$(CHTYP) -t 0xBA -a 0x0100 $@
 
 # Tools used to build the question base
 obj/append obj/merge: obj/%: tools/%.c src/typedefs.h src/textes.h | obj

@@ -8,6 +8,7 @@ merge
 # Music files, copied from annexes/ by make
 /ABOUT.MJK
 /ROCK.WBNK
+/TOOL069
 
 # Preferences, written by the game next to itself
 /Trivial.Prefs

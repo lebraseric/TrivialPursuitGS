@@ -15,7 +15,8 @@ Les parties sauvegardées et les bases de questions des versions précédentes r
 - Les guillemets des questions suivent la langue de la base : « » en français, “ ” en anglais.
 - Une réponse contenant un ü est comparée comme avec un u.
 - Le plateau pouvait s'afficher en noir, selon l'endroit où le jeu était chargé en mémoire.
-- Le jeu plantait au lancement si le dossier `System:Tools` contenait un autre `TOOL069` que celui du dossier `annexes`, par exemple celui qui joue les musiques de SoundSmith. Il fonctionne maintenant sans musique dans ce cas.
+- Le jeu plantait au lancement si le dossier `System:Tools` contenait un autre `TOOL069` que celui du dossier `annexes`, par exemple celui qui joue les musiques de SoundSmith. Le jeu ne modifie pas ce fichier et ne l'utilise plus.
+- `TOOL069` se place maintenant à côté du jeu, avec `ABOUT.MJK` et `ROCK.WBNK` : il n'y a plus rien à copier dans `System:Tools` pour entendre la musique du dialogue « A propos ». Sans ce fichier à côté du jeu, celui de `System:Tools` est utilisé, si c'est le bon.
 - La musique du dialogue « A propos » pouvait bloquer le jeu, selon l'état de la mémoire.
 - L'article « Edition... » du menu Questions s'appelle maintenant « Participer... ».
 - Instructions : les noms des menus et des boutons sont ceux de l'écran, et la page 5 indique dans quel cas le joueur juge lui-même sa réponse.
@@ -73,7 +74,8 @@ Saved games and question bases from earlier versions remain compatible.
 - Quotation marks in questions follow the language of the base: « » in French, “ ” in English.
 - An answer containing ü is compared as if it had a plain u.
 - The board could appear black, depending on where the game was loaded in memory.
-- The game crashed at launch if the `System:Tools` folder held a different `TOOL069` from the one in the `annexes` folder, such as the one that plays SoundSmith songs. It now runs without music in that case.
+- The game crashed at launch if the `System:Tools` folder held a different `TOOL069` from the one in the `annexes` folder, such as the one that plays SoundSmith songs. The game does not change that file and no longer uses it.
+- `TOOL069` now goes next to the game, with `ABOUT.MJK` and `ROCK.WBNK`: there is no longer anything to copy to `System:Tools` to hear the music of the About dialog. Without this file next to the game, the one in `System:Tools` is used, if it is the right one.
 - The music of the About dialog could freeze the game, depending on the state of memory.
 - In French, the "Edition..." item of the Questions menu is now called "Participer...".
 - French instructions: the names of the menus and buttons match the screen, and page 5 says when players judge their own answer.

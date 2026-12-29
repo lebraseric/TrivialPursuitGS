@@ -9,6 +9,7 @@
 #include <menu.h>
 #include <gsos.h>
 #include <locator.h>
+#include <loader.h>
 #include <memory.h>
 #include <string.h>
 #include "trivial.h"
@@ -28,10 +29,14 @@
 #define SON          8          /* numero du Sound Tool Set */
 #define MUSIQUE      69         /* numero du Music Juke-box */
 #define NB_FONCTIONS 18         /* y compris le compte lui-meme */
+/* Nouvel identifiant memoire, de type application : le systeme refuse d'en creer
+   un du type des outils (0x4000), avec l'erreur 0x0301 */
+#define ID_OUTIL     0x1000
 
 #define MEM_MUSIQUE 80000L      /* pour charger la banque de sons (64 Ko) */
 
 static Boolean musiqueOuverte = FALSE, musiqueChargee = FALSE;
+static Word idOutil = 0;        /* l'outil charge du dossier du jeu, sinon 0 */
 
 void DoActiveSon(void)
 {
@@ -70,24 +75,62 @@ static Boolean Present(GSString32 *chemin)
         return !_toolErr;
 }
 
-/* Verifie que l'outil 69 charge est bien le Music Juke-box attendu. Il en existe un
+/* Verifie que cet outil 69 est bien le Music Juke-box attendu. Il en existe un
    autre, dont le StartUp n'a qu'un parametre : l'appeler decale la pile et plante.
    La table d'un outil commence par le nombre de ses fonctions, puis donne l'adresse
    moins 1 de chacune ; celle-ci est suivie du nom de l'auteur */
-static Boolean OutilConnu(void)
+static Boolean OutilConnu(LongWord *table)
 {
         static char auteur[] = "Stephan HADINGER";
         /* lda 7,s  sta >mode  lda 9,s  sta >id : deux parametres */
         static Byte debut[] = { 0xA3, 0x07, 0x8F, 0xA3, 0x09, 0x8F };
-        LongWord *table;
         Pointer code;
 
-        table = (LongWord *)GetTSPtr(0, MUSIQUE);
-        if (_toolErr || !table || *table != NB_FONCTIONS
+        if (!table || *table != NB_FONCTIONS
             || memcmp((Pointer)(table + NB_FONCTIONS) + 9, auteur, sizeof(auteur) - 1))
                 return FALSE;
         code = (Pointer)((table[2] & 0x00ffffff) + 1);
         return !memcmp(code, debut, 3) && !memcmp(code + 6, debut + 3, 3);
+}
+
+/* Libere l'outil charge du dossier du jeu */
+static void LibereOutil(void)
+{
+        if (idOutil)
+                UserShutDown(idOutil, 0);
+        idOutil = 0;
+}
+
+/* Installe le Music Juke-box comme outil prive de l'application : celui du dossier
+   du jeu, sinon celui de System:Tools. L'outil 69 du systeme n'est pas modifie, car
+   d'autres programmes utilisent ce numero */
+static Boolean InstalleOutil(void)
+{
+        static GSString32 fichier = { 9, "9:TOOL069" };
+        InitialLoadOutputRec charge;
+        Pointer table;
+
+        charge = InitialLoad2(ID_OUTIL, (Pointer)&fichier, 1, 1);
+        if (!_toolErr) {
+                idOutil = charge.userID;
+                table = charge.startAddr;
+                if (!OutilConnu((LongWord *)table))
+                        LibereOutil();
+        }
+        if (!idOutil) {
+                LoadOneTool(MUSIQUE, 0x0100);
+                if (_toolErr)
+                        return FALSE;
+                table = GetTSPtr(sysTool, MUSIQUE);
+                if (_toolErr || !OutilConnu((LongWord *)table))
+                        return FALSE;
+        }
+        SetTSPtr(userTool, MUSIQUE, table);
+        if (_toolErr) {
+                LibereOutil();
+                return FALSE;
+        }
+        return TRUE;
 }
 
 /* Le Music Juke-box prend 512 octets en banc 0 sans demander qu'ils soient alignes
@@ -133,8 +176,7 @@ Boolean OuvreMusique(Word id)
         LoadOneTool(25, 0x0100);
         if (_toolErr)
                 return FALSE;
-        LoadOneTool(MUSIQUE, 0x0100);
-        if (_toolErr || !OutilConnu())
+        if (!InstalleOutil())
                 return FALSE;
         if (AlignePage(id, cales, &nCales)) {
                 MJStartUp(id, 0);
@@ -145,6 +187,8 @@ Boolean OuvreMusique(Word id)
         /* verifie la page que le Sound Tool Set a vraiment recue */
         if (musiqueOuverte && ((Word)(LongWord)GetWAP(0, SON) & 0xff))
                 FermeMusique();
+        if (!musiqueOuverte)
+                LibereOutil();
         return musiqueOuverte;
 }
 
@@ -180,6 +224,7 @@ Boolean FermeMusique(void)
         if (!musiqueOuverte)
                 return FALSE;
         MJShutDown();
+        LibereOutil();
         musiqueOuverte = musiqueChargee = FALSE;
         return TRUE;
 }
